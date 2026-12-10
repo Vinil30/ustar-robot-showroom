@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Showroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><span class="dot"></span>Robot Showroom<small>Try before you buy</small></div>
+  <nav id="list"></nav>
+</aside>
+
+<main id="stage">
+  <canvas id="c"></canvas>
+  <div id="hint">Drag to rotate · scroll to zoom</div>
+
+  <section id="card">
+    <div class="cat" id="cat"></div>
+    <h1 id="name"></h1>
+    <p id="summary"></p>
+    <div id="actions"></div>
+    <button id="arBtn" class="ar">📱 See it in your room (AR)</button>
+    <div class="row">
+      <button id="intro" class="ghost">🔊 Hear it introduce itself</button>
+      <a id="link" class="ghost" target="_blank" rel="noopener">Product page ↗</a>
+    </div>
+    <details id="specsBox"><summary>Specs</summary><dl id="specs"></dl></details>
+    <div class="price"><div><span>Buy</span><b id="buy"></b></div><div><span>Lease</span><b id="lease"></b></div></div>
+  </section>
+
+  <div id="note">Concept 3D models for a demo, not official CAD.</div>
+</main>
+
+<div id="arUI" hidden>
+  <div class="arPanel arTop"><select id="arPick" aria-label="Robot"></select><button id="arExit">Exit</button></div>
+  <div id="arHint"></div>
+  <div class="arPanel arBottom">
+    <div id="arActions"></div>
+    <div class="row"><button id="arMove" class="ghost">Move robot</button><button id="arIntro" class="ghost">🔊 Introduce</button></div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
