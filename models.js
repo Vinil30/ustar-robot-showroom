@@ -29,6 +29,38 @@ const tor = (r, t, m) => mesh(new THREE.TorusGeometry(r, t, seg(12, 6), seg(64, 
 const act = (r, h, m) => { const c = cyl(r, r, h, m, 28); c.rotation.x = Math.PI / 2; return c; };   // joint disc, hinge axis z
 const ell = (sx, sy, sz, m) => { const o = sph(1, m); o.scale.set(sx, sy, sz); return o; };          // smooth ellipsoid shell
 const arc = (rt, rbm, h, a0, len, m) => mesh(new THREE.CylinderGeometry(rt, rbm, h, seg(36, 10), 1, true, a0, len), m);  // open armour shell (theta 0 = +z, pi/2 = +x)
+
+// Smooth torso surface from rounded-rectangle (superellipse, exponent n) cross-sections; keys = [y, halfWidth(z), halfDepth(x), centreX].
+// theta 0 = front (+x), pi/2 = +z. Gives surface points, panel sheets that follow it exactly, and an end cap.
+function torsoSurface(keys, n) {
+  const e = 2 / n, se = (c, p) => Math.sign(c) * Math.abs(c) ** p;
+  const prof = y => {
+    let i = 0; while (i < keys.length - 2 && y > keys[i + 1][0]) i++;
+    const a = keys[i], b = keys[i + 1], t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))), k = (1 - Math.cos(t * Math.PI)) / 2;
+    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+  };
+  const pt = (th, y, off = 0) => { const [w, d, x0] = prof(y); return new THREE.Vector3(x0 + (d + off) * se(Math.cos(th), e), y, (w + off) * se(Math.sin(th), e)); };
+  const thOfU = u => Math.asin(Math.sign(u) * Math.min(1, Math.abs(u) ** (n / 2)));                 // front: lateral fraction z/halfWidth -> theta
+  const thOfX = (x, y) => { const [, d, x0] = prof(y); return Math.acos(se(Math.max(-1, Math.min(1, (x - x0) / d)), n / 2)); };  // +z side: depth -> theta
+  const sheet = (th0, th1, lo, hi, off, nu, nv, flipU = false) => {
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const th = th0 + (th1 - th0) * i / nu, y0 = lo(th), p = pt(th, y0 + (hi(th) - y0) * j / nv, off);
+      pos.push(p.x, p.y, p.z); uv.push(flipU ? 1 - i / nu : i / nu, j / nv);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const cap = (y, up = false, N = 64) => {                                                      // flat end cap facing down (or up)
+    const pos = [prof(y)[2], y, 0], idx = [];
+    for (let i = 0; i <= N; i++) { const p = pt(-Math.PI + 2 * Math.PI * i / N, y); pos.push(p.x, p.y, p.z); }
+    for (let i = 1; i <= N; i++) idx.push(0, up ? i + 1 : i, up ? i : i + 1);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  return { pt, thOfU, thOfX, sheet, cap };
+}
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -231,23 +263,30 @@ function setArm(a, p, s) {
   a.el.rotation.set(p['elX' + k] ?? 0, 0, p['elZ' + k] ?? 0);
 }
 
-// Photoreal detailing for the A2: the AGIBOT wordmark and the blue arch light across the chest, as on the real product.
-function brandA2(M, chest) {
+// Photoreal detailing for the A2, laid on the torso surface: AGIBOT wordmark, the blue arch light and its side grooves.
+function brandA2(M, chest, T, groove) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
   const g = cv.getContext('2d');
-  g.fillStyle = '#3b4048'; g.font = '400 64px Arial, sans-serif'; g.textBaseline = 'middle';
-  const word = [...'AGIBOT'], gap = 34, widths = word.map(c => g.measureText(c).width);
-  let x = (cv.width - widths.reduce((a, b) => a + b, 0) - gap * (word.length - 1)) / 2;
-  word.forEach((c, i) => { g.fillText(c, x, 50); x += widths[i] + gap; });
+  g.strokeStyle = g.fillStyle = '#55595f'; g.lineWidth = 6;                // AGIBOT logotype: thin geometric strokes, as on the robot
+  const glyphs = {
+    A: x => { g.moveTo(x, 72); g.lineTo(x + 30, 24); g.lineTo(x + 60, 72); g.moveTo(x + 9, 58); g.lineTo(x + 24, 58); },
+    G: x => { g.moveTo(x + 47, 31); g.arc(x + 30, 48, 24, -Math.PI / 4, 0, true); g.moveTo(x + 54, 48); g.lineTo(x + 34, 48); },
+    i: x => { g.moveTo(x + 4, 72); g.lineTo(x + 4, 40); g.fillRect(x + 0.5, 25, 7, 7); },
+    B: x => { g.moveTo(x, 24); g.lineTo(x + 38, 24); g.arc(x + 38, 36, 12, -Math.PI / 2, Math.PI / 2); g.lineTo(x + 6, 48);
+      g.moveTo(x + 38, 48); g.arc(x + 38, 60, 12, -Math.PI / 2, Math.PI / 2); g.lineTo(x, 72); },
+    O: x => { g.moveTo(x + 54, 48); g.arc(x + 30, 48, 24, 0, Math.PI * 2); },
+    T: x => { g.moveTo(x, 24); g.lineTo(x + 56, 24); g.moveTo(x + 28, 24); g.lineTo(x + 28, 72); },
+  };
+  const wid = { A: 60, G: 54, i: 8, B: 50, O: 60, T: 56 }, gap = 22, word = [...'AGiBOT'];
+  let x = (cv.width - word.reduce((a, c) => a + wid[c], 0) - gap * (word.length - 1)) / 2;
+  g.beginPath(); word.forEach(c => { glyphs[c](x); x += wid[c] + gap; }); g.stroke();
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.0234), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-  mark.position.set(0.1315, 0.44, 0); mark.rotation.y = Math.PI / 2;
-  chest.add(mark);
-  const arch = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.131, 0.293, -0.105), new THREE.Vector3(0.134, 0.355, -0.065), new THREE.Vector3(0.134, 0.376, 0),
-    new THREE.Vector3(0.134, 0.355, 0.065), new THREE.Vector3(0.131, 0.293, 0.105),
-  ]);
-  chest.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 40, 0.0035, 8, false), M.glow));
+  chest.add(mesh(T.sheet(T.thOfU(-0.48), T.thOfU(0.48), () => 0.415, () => 0.4405, 0.0036, 24, 2, true),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false })));
+  const yArch = u => 0.369 - 0.079 * (Math.abs(u) / 0.76) ** 2.5;
+  const line = (u0, u1, off) => new THREE.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => { const u = u0 + (u1 - u0) * i / 24; return T.pt(T.thOfU(u), yArch(u), off); }));
+  chest.add(mesh(new THREE.TubeGeometry(line(-0.5, 0.5, 0.0045), 60, 0.0035, 8, false), M.glow));
+  for (const s of [-1, 1]) chest.add(mesh(new THREE.TubeGeometry(line(s * 0.5, s * 0.8, 0.0035), 20, 0.0018, 6, false), groove));
 }
 
 // ---------- humanoid (AGIBOT A2 / X2) ----------
@@ -329,90 +368,139 @@ function buildHumanoid(M, o) {
   };
 }
 
-// ---------- photoreal humanoid (AGIBOT A2 Ultra) — built at real size, proportions measured from the product photo ----------
+// ---------- photoreal humanoid (AGIBOT A2 Ultra) — real size; widths and heights measured from the straight-front product photo ----------
+// Product-photo studio reflections for the A2's materials: softbox in front and overhead, black flags beside it, light-grey sides and floor.
+let A2ENV;
+function studioEnv() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+  const g = cv.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, '#f6f7f9'); sky.addColorStop(0.3, '#d5d8dc'); sky.addColorStop(0.5, '#9a9da3'); sky.addColorStop(0.62, '#707378'); sky.addColorStop(1, '#4a4b4f');
+  g.fillStyle = sky; g.fillRect(0, 0, 512, 256);
+  g.filter = 'blur(10px)';
+  g.fillStyle = '#26272a'; g.fillRect(300, 30, 34, 190); g.fillRect(178, 30, 34, 190);   // black flags: the dark streaks on polished metal
+  g.fillStyle = '#ffffff'; g.fillRect(212, 58, 88, 70);                                 // key softbox (+x, towards the viewer)
+  g.fillRect(338, 50, 30, 90); g.fillRect(144, 50, 30, 90);                             // strip lights that streak the limbs
+  const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function buildA2(M, o) {
-  const S = o.scale ?? 1, H0 = 0.86;                                         // hip height in metres
-  const sat = new THREE.MeshPhysicalMaterial({ color: 0x25282e, roughness: 0.42, metalness: 0.25, clearcoat: 0.45, clearcoatRoughness: 0.35, envMapIntensity: 0.7 });
-  const gloss = new THREE.MeshPhysicalMaterial({ color: 0x2b2e34, roughness: 0.3, metalness: 0.3, clearcoat: 0.85, clearcoatRoughness: 0.18, envMapIntensity: 0.95 });
-  const plate = M.shell.clone(); plate.side = THREE.DoubleSide;               // open white armour plates
+  const S = o.scale ?? 1, H0 = 0.86, PI = Math.PI;                             // hips at 0.86 m: hip joint 0.85, knee 0.44, ankle 0.12
+  const env = A2ENV ??= studioEnv();
+  const phys = (color, roughness, metalness, clearcoat, envMapIntensity) =>
+    new THREE.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat, clearcoatRoughness: 0.35, envMapIntensity });
+  const sat = phys(0x303035, 0.45, 0.2, 0.4, 0.7), gloss = phys(0x323237, 0.26, 0.35, 0.9, 1.1);
+  const charcoal = phys(0x5c5b62, 0.5, 0.15, 0.35, 0.6), band = phys(0x35353a, 0.55, 0.1, 0.25, 0.5), collar = phys(0x1a1a1c, 0.45, 0.2, 0.3, 0.5);
+  const plate = M.shell.clone(); plate.side = THREE.DoubleSide; plate.color.set(0xccd0d5);   // open silver leg plates (a shade darker, as photographed)
+  const armShell = M.shell.clone(); armShell.envMapIntensity = 2.2;                          // arms read brighter in the photos
   const root = new THREE.Group(), inner = grp(root); inner.scale.setScalar(S);
   const hips = grp(inner, 0, H0, 0);
-  hips.add(at(rb(0.18, 0.12, 0.2, 0.04, sat), -0.01, 0.01, 0));               // pelvis
-  hips.add(at(rb(0.06, 0.035, 0.12, 0.01, M.joint), 0, -0.055, 0));          // crotch bracket
+  hips.add(at(rb(0.11, 0.1, 0.1, 0.025, sat), -0.04, 0.01, 0));               // pelvis core, set back between the hip drums
+  hips.add(at(rb(0.05, 0.025, 0.1, 0.008, M.joint), 0.005, -0.055, 0));      // crotch bracket
+  hips.add(at(rb(0.012, 0.03, 0.05, 0.006, M.glass), 0.02, -0.02, 0));       // small front sensor
 
-  const spine = grp(hips, 0, 0.06, 0);
-  const chest = grp(spine);
-  const ab = cyl(0.118, 0.1, 0.25, sat, 32); ab.scale.set(0.85, 1, 1); chest.add(at(ab, -0.01, 0.1, 0));   // tall tapered black abdomen
-  for (const z of [-0.045, -0.015, 0.015, 0.045]) chest.add(at(rb(0.003, 0.005, 0.022, 0.0015, M.joint), -0.0085 + 0.85 * Math.sqrt(0.1126 ** 2 - z * z), 0.15, z));
-  chest.add(at(rb(0.004, 0.014, 0.06, 0.002, M.glass), 0.078, 0.015, 0));     // lower sensor slot
-  chest.add(at(rb(0.24, 0.32, 0.31, 0.085, M.shell), 0.01, 0.36, 0));         // white chest shell
-  chest.add(at(rb(0.21, 0.05, 0.17, 0.018, sat), 0.005, 0.525, 0));           // dark collar yoke
-  for (const z of [-0.05, 0, 0.05]) { const d = cyl(0.008, 0.008, 0.005, M.glass, 16); d.rotation.z = Math.PI / 2; chest.add(at(d, 0.112, 0.525, z)); }
+  // Torso: one smooth shell of rounded cross-sections (flared waist band, narrow belly, chest, sloping shoulders). Silver panel
+  // above a U-shaped edge in front, charcoal belly wrapping up the sides, black waist band; colours sampled from the photo.
+  const spine = grp(hips, 0, 0.06, 0), chest = grp(spine);
+  const TN = 2.4;                                                              // rounded, barrel-like cross-section
+  const T = torsoSurface([[0, 0.145, 0.105, -0.01], [0.13, 0.135, 0.1, -0.008], [0.16, 0.114, 0.1, 0], [0.25, 0.117, 0.11, 0.004],
+    [0.31, 0.133, 0.112, 0.004], [0.42, 0.135, 0.114, 0.004], [0.48, 0.134, 0.108, 0], [0.5, 0.112, 0.092, -0.004], [0.515, 0.07, 0.06, -0.008]], TN);
+  const edge = th => {                                                         // silver / charcoal boundary height around the torso
+    const c = Math.cos(th), sn = Math.abs(Math.sin(th));
+    if (c >= 0) { const u = sn ** (2 / TN); return 0.175 + 0.11 * (1 - Math.sqrt(Math.max(0, 1 - u * u))); }   // 1.095 m centre, 1.205 m at the sides
+    return 0.14 + 0.145 * sn ** 4;
+  };
+  chest.add(mesh(T.sheet(-PI, PI, () => 0, () => 0.515, 0, seg(96, 24), seg(64, 16)), charcoal));
+  chest.add(mesh(T.cap(0), band));
+  chest.add(mesh(T.sheet(-PI, PI, () => 0, () => 0.13, 0.002, seg(96, 24), 8), band));
+  chest.add(mesh(T.sheet(-PI, PI, edge, () => 0.515, 0.003, seg(128, 32), seg(40, 10)), M.shell));
+  const rim = new THREE.CatmullRomCurve3(Array.from({ length: 96 }, (_, i) => { const th = -PI + 2 * PI * i / 96; return T.pt(th, edge(th), 0.003); }), true);
+  chest.add(mesh(new THREE.TubeGeometry(rim, seg(192, 48), 0.0028, 6, true), charcoal));              // panel edge
+  for (let i = 0; i < 7; i++) chest.add(at(sph(0.0028, M.glass), ...T.pt(T.thOfU(-0.42 + i * 0.14), 0.152, 0.001).toArray()));  // belly dots
+  const yu = T.thOfU(0.72);
+  for (const c of [0, PI]) chest.add(mesh(T.sheet(c - yu, c + yu, () => 0.488, () => 0.515, 0.0035, 16, 4), collar));        // dark yoke on the shoulder slope
+  const yk = cyl(1, 1, 0.045, collar, 40); yk.scale.set(0.075, 1, 0.07); chest.add(at(yk, -0.006, 0.5125, 0));               // collar ring round the neck
+  for (const u of [-0.36, 0.36]) { const d = cyl(0.0085, 0.0085, 0.004, M.glass, 16), p = T.pt(T.thOfU(u), 0.497, 0.0045); d.rotation.z = PI / 2; chest.add(at(d, p.x, p.y, p.z)); }
+  chest.add(at(rb(0.004, 0.009, 0.026, 0.003, M.glass), T.pt(0, 0.497, 0.005).x, 0.497, 0));                                 // collar sensors
   for (const s of [-1, 1]) {
-    chest.add(at(rb(0.07, 0.09, 0.008, 0.003, M.joint), 0.01, 0.34, s * 0.153));     // side vent
-    chest.add(at(rb(0.1, 0.12, 0.05, 0.022, sat), 0, 0.445, s * 0.155));            // shoulder joint housing
-    chest.add(at(rb(0.006, 0.065, 0.014, 0.003, M.glow), 0.052, 0.445, s * 0.15));  // blue shoulder light
+    const a = T.thOfX(0.022, 0.335), b = T.thOfX(-0.022, 0.335);
+    chest.add(mesh(T.sheet(s > 0 ? a : -b, s > 0 ? b : -a, () => 0.29, () => 0.38, 0.0042, 4, 4), charcoal));         // side vent
+    chest.add(mesh(T.sheet(s > 0 ? 1.17 : -1.37, s > 0 ? 1.37 : -1.17, () => 0.398, () => 0.478, 0.0045, 6, 6), collar));  // light recess
+    chest.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0.41, 0.4375, 0.465].map(y => T.pt(s * 1.27, y, 0.0065))), 8, 0.0034, 6, false), M.glow));
+    chest.add(at(rb(0.07, 0.09, 0.035, 0.012, sat), -0.01, 0.44, s * 0.148));    // shoulder joint housing
   }
-  brandA2(M, chest);
+  chest.add(at(rb(0.09, 0.26, 0.2, 0.035, charcoal), -0.13, 0.36, 0));         // battery backpack
+  const hd = mesh(new THREE.TorusGeometry(0.035, 0.007, 8, 16, PI), collar); hd.rotation.y = PI / 2; chest.add(at(hd, -0.135, 0.49, 0));  // carry handle
+  chest.add(at(rb(0.004, 0.008, 0.05, 0.003, M.glow), -0.176, 0.26, 0));      // backpack status light
+  brandA2(M, chest, T, charcoal);
 
-  const neck = grp(chest, 0, 0.55, 0);
-  neck.add(at(cyl(0.026, 0.03, 0.065, M.joint), 0, 0.0275, 0));
-  for (const z of [-0.028, 0.028]) neck.add(at(cyl(0.0065, 0.0065, 0.065, M.dark, 10), 0.012, 0.0275, z));
-  neck.add(at(sph(0.017, M.glass), 0.032, 0.02, 0));                          // neck camera
-  const head = grp(neck, 0, 0.06, 0);
-  head.add(at(rb(0.19, 0.19, 0.155, 0.072, gloss), -0.005, 0.095, 0));        // one-piece glossy egg-shaped helmet
-  const sa = -1.05, nx = -Math.sin(sa), ny = Math.cos(sa);                    // slanted blue "ear" light stripes
-  for (const s of [-1, 1]) [0.035, 0.055, 0.07, 0.075, 0.07, 0.055, 0.035].forEach((len, i) => {
-    const k = (i - 3) * 0.012, st = rb(len, 0.0045, 0.004, 0.0015, M.glow);
-    st.rotation.z = sa; head.add(at(st, -0.018 + nx * k, 0.1 + ny * k, s * 0.0805));
+  const neck = grp(chest, 0, 0.53, 0);
+  neck.add(at(cyl(0.024, 0.028, 0.05, M.joint), 0, 0.022, 0));
+  for (const z of [-0.026, 0.026]) neck.add(at(cyl(0.006, 0.006, 0.05, M.dark, 10), 0.01, 0.022, z));
+  neck.add(at(sph(0.016, M.glass), 0.028, 0.016, 0));                         // neck camera
+  const head = grp(neck, 0, 0.045, 0);                                          // egg-shaped head: 0.20 m tall, 0.16 m wide, 0.115 m chin
+  const Hs = torsoSurface([[0, 0.045, 0.058, 0], [0.014, 0.058, 0.076, 0.002], [0.05, 0.072, 0.09, 0.004], [0.1, 0.08, 0.096, 0.002],
+    [0.15, 0.075, 0.091, -0.002], [0.18, 0.059, 0.074, -0.004], [0.198, 0.022, 0.028, -0.006]], 2.5);
+  head.add(mesh(Hs.sheet(-PI, PI, () => 0, () => 0.198, 0, seg(64, 16), seg(36, 10)), gloss));
+  head.add(mesh(Hs.cap(0), gloss)); head.add(mesh(Hs.cap(0.198, true), gloss));
+  const dx = -0.5, dy = 0.866;                                                  // slanted blue "ear" light stripes on both sides
+  for (const s of [-1, 1]) [0.035, 0.05, 0.062, 0.066, 0.062, 0.05, 0.035].forEach((len, i) => {
+    const k = (i - 3) * 0.0115, cx = -0.022 + 0.866 * k, cy = 0.1 + 0.5 * k;
+    const pts = [-1, -0.5, 0, 0.5, 1].map(t => { const x = cx + dx * t * len / 2, y = cy + dy * t * len / 2; return Hs.pt(s * Hs.thOfX(x, y), y, 0.0025); });
+    head.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0022, 5, false), M.glow));
   });
 
   const arms = {};
   for (const s of [-1, 1]) {
-    const sh = grp(chest, 0, 0.445, s * 0.2);
-    sh.add(at(ell(0.06, 0.06, 0.058, M.shell), 0, 0, s * 0.003));            // shoulder cap
-    sh.add(at(cyl(0.06, 0.052, 0.19, M.shell, 24), 0, -0.105, 0));           // upper arm
-    sh.add(at(cyl(0.051, 0.051, 0.014, M.dark, 24), 0, -0.205, 0));          // seam
-    const el = grp(sh, 0, -0.235, 0);
-    el.add(at(rb(0.09, 0.08, 0.085, 0.03, sat), -0.005, 0, 0));               // bulky elbow block
-    const ej = cyl(0.036, 0.036, 0.095, M.joint, 20); ej.rotation.x = Math.PI / 2; el.add(ej);
-    el.add(at(cyl(0.048, 0.041, 0.17, M.shell, 24), 0, -0.125, 0));          // white forearm
-    el.add(at(cyl(0.033, 0.03, 0.03, M.dark, 18), 0, -0.225, 0));            // wrist
+    const sh = grp(chest, 0, 0.44, s * 0.19);                                   // shoulder 1.36 m, elbow 1.17 m, wrist 0.93 m
+    sh.add(at(ell(0.045, 0.048, 0.043, armShell), 0, 0, s * 0.004));         // shoulder cap, flowing into the arm
+    sh.add(at(cyl(0.041, 0.034, 0.18, armShell, 20), 0, -0.095, s * 0.004)); // silver upper arm (~0.085 m)
+    sh.add(at(cyl(0.029, 0.026, 0.17, sat, 16), 0, -0.1, -s * 0.022));       // dark inner arm structure
+    const el = grp(sh, 0, -0.19, 0);
+    el.add(at(rb(0.082, 0.085, 0.08, 0.028, sat), -0.004, 0, 0));             // bulky elbow block
+    const ej = cyl(0.033, 0.033, 0.09, M.joint, 18); ej.rotation.x = PI / 2; el.add(ej);
+    el.add(at(cyl(0.04, 0.034, 0.2, armShell, 20), 0, -0.13, s * 0.003));    // silver forearm
+    el.add(at(cyl(0.028, 0.026, 0.19, sat, 16), 0, -0.13, -s * 0.018));      // dark inner forearm
+    el.add(at(cyl(0.027, 0.027, 0.03, M.dark, 16), 0, -0.232, 0));           // wrist
     const hand = grp(el, 0, -0.245, 0);
-    hand.add(at(rb(0.075, 0.085, 0.034, 0.014, M.dark), 0, -0.045, 0));
-    for (let f = 0; f < 4; f++) hand.add(at(rb(0.014, 0.062, 0.017, 0.006, M.joint), -0.024 + f * 0.016, -0.118, 0));
-    hand.add(at(rb(0.016, 0.048, 0.017, 0.006, M.joint), 0.042, -0.06, -s * 0.012));
+    hand.add(at(rb(0.075, 0.095, 0.042, 0.014, sat), 0, -0.05, 0));                         // palm
+    for (let f = 0; f < 4; f++) {                                                              // fingers, gently curled forward
+      const fg = rb(0.015, 0.11, 0.02, 0.007, M.joint); fg.rotation.z = 0.18; hand.add(at(fg, -0.022 + f * 0.016 + 0.01, -0.152, 0));
+    }
+    hand.add(at(rb(0.018, 0.058, 0.02, 0.007, M.joint), 0.044, -0.072, -s * 0.014));       // thumb
     arms[s] = { sh, el, hand };
   }
 
   const legs = {};
   for (const s of [-1, 1]) {
-    const hp = grp(hips, 0, -0.02, s * 0.1);
-    for (let i = 0; i < 8; i++) {                                               // ribbed hip actuator, exposed above the thigh
-      const r = cyl(i % 2 ? 0.066 : 0.062, i % 2 ? 0.066 : 0.062, 0.0125, i % 2 ? sat : M.joint, 28);
-      r.rotation.x = Math.PI / 2; hp.add(at(r, 0.005, 0, (i - 3.5) * 0.0125));
+    const hp = grp(hips, 0, -0.01, s * 0.125);
+    for (let i = 0; i < 9; i++) {                                               // ribbed hip drum (hip pitch), 0.12 m long
+      const r = cyl(i % 2 ? 0.06 : 0.057, i % 2 ? 0.06 : 0.057, 0.0133, i % 2 ? sat : M.joint, 28);
+      r.rotation.x = PI / 2; hp.add(at(r, 0.004, 0, -s * 0.01 + (i - 4) * 0.0133));
     }
-    hp.add(at(cyl(0.064, 0.05, 0.31, sat, 24), 0, -0.17, 0));                                        // dark thigh frame
-    const tc = Math.PI / 2 - s * 0.6;                                                                // plate biased to the front-outer side,
-    hp.add(at(arc(0.077, 0.056, 0.25, tc - 1.6, 3.2, plate), 0.006, -0.195, 0));                     // leaving a dark inner edge (white thigh plate)
-    hp.add(at(arc(0.079, 0.077, 0.13, (s > 0 ? 0 : Math.PI) - 0.95, 1.9, plate), 0.006, -0.03, 0));  // plate rises up the outer hip
-    const kn = grp(hp, 0, -0.335, 0);
-    const kj = cyl(0.047, 0.047, 0.1, sat, 24); kj.rotation.x = Math.PI / 2; kn.add(at(kj, -0.008, 0, 0));
-    kn.add(at(cyl(0.05, 0.036, 0.3, sat, 24), -0.005, -0.18, 0));                                   // dark shin frame
-    kn.add(at(arc(0.068, 0.049, 0.28, Math.PI / 2 - 2.2, 4.4, plate), 0.012, -0.17, 0));             // white shin plate, open at the calf
-    kn.add(at(ell(0.058, 0.04, 0.064, M.shell), 0.012, -0.035, 0));                // rounded shin top
-    kn.add(at(rb(0.05, 0.11, 0.07, 0.02, sat), -0.04, -0.3, 0));                   // calf motor
-    for (const z of [-0.025, 0.025]) kn.add(at(cyl(0.006, 0.006, 0.22, M.dark, 10), -0.072, -0.25, z));  // ankle push-rods
-    kn.add(at(rb(0.04, 0.02, 0.07, 0.006, M.dark), -0.06, -0.14, 0));              // rod bracket
-    const an = grp(kn, 0, -0.38, 0);
-    an.add(at(rb(0.06, 0.07, 0.08, 0.015, M.dark), 0, -0.015, 0));                // ankle bracket
-    an.add(at(rb(0.05, 0.015, 0.06, 0.005, M.dark), -0.045, 0.005, 0));           // push-rod lever
-    const aj = cyl(0.025, 0.025, 0.09, M.joint, 16); aj.rotation.x = Math.PI / 2; an.add(aj);
-    an.add(at(rb(0.2, 0.065, 0.105, 0.03, sat), 0.03, -0.075, 0));                // shoe upper
-    an.add(at(ell(0.055, 0.032, 0.05, sat), 0.125, -0.085, 0));                   // rounded toe
-    an.add(at(rb(0.245, 0.022, 0.112, 0.009, M.rubber), 0.04, -0.114, 0));        // sole
+    hp.add(at(cyl(0.058, 0.04, 0.4, sat, 20), 0, -0.2, 0));                   // dark thigh frame
+    const tc = PI / 2 - s * 0.6;                                               // plate biased to the front-outer side, leaving a dark inner edge
+    hp.add(at(arc(0.077, 0.054, 0.33, tc - 1.6, 3.2, plate), 0.004, -0.235, s * 0.004));                // silver thigh plate 0.15 -> 0.11 m
+    hp.add(at(arc(0.079, 0.077, 0.12, (s > 0 ? 0 : PI) - 0.95, 1.9, plate), 0.004, -0.02, s * 0.004));  // plate rises up the outer hip
+    const kn = grp(hp, 0, -0.41, 0);
+    const kj = cyl(0.04, 0.04, 0.09, sat, 20); kj.rotation.x = PI / 2; kn.add(at(kj, -0.005, 0, 0));
+    kn.add(at(rb(0.065, 0.07, 0.085, 0.02, sat), 0.004, 0.005, 0));           // knee block
+    kn.add(at(cyl(0.034, 0.026, 0.3, sat, 16), -0.004, -0.16, 0));            // dark shin frame
+    kn.add(at(arc(0.042, 0.033, 0.27, PI / 2 - 2.2, 4.4, plate), 0.008, -0.17, 0));                    // silver shin plate 0.084 -> 0.066 m
+    kn.add(at(ell(0.038, 0.028, 0.042, M.shell), 0.008, -0.04, 0));           // rounded shin top
+    kn.add(at(rb(0.035, 0.08, 0.05, 0.015, sat), -0.033, -0.25, 0));          // calf motor
+    for (const z of [-0.018, 0.018]) kn.add(at(cyl(0.005, 0.005, 0.2, M.dark, 8), -0.05, -0.2, z));   // ankle push-rods
+    kn.add(at(rb(0.03, 0.015, 0.05, 0.005, M.dark), -0.04, -0.1, 0));         // rod bracket
+    const an = grp(kn, 0, -0.32, 0);
+    an.add(at(rb(0.05, 0.06, 0.065, 0.012, M.dark), 0, -0.01, 0));            // ankle bracket
+    an.add(at(rb(0.04, 0.012, 0.05, 0.004, M.dark), -0.035, 0.005, 0));       // push-rod lever
+    const aj = cyl(0.022, 0.022, 0.08, M.joint, 14); aj.rotation.x = PI / 2; an.add(aj);
+    an.add(at(rb(0.19, 0.06, 0.088, 0.028, sat), 0.03, -0.07, 0));            // shoe upper (0.09 m wide)
+    an.add(at(ell(0.05, 0.03, 0.044, sat), 0.12, -0.08, 0));                  // rounded toe
+    an.add(at(rb(0.235, 0.02, 0.094, 0.008, M.rubber), 0.035, -0.11, 0));     // sole
     legs[s] = { hp, kn, an };
   }
+  root.traverse(m => { const mt = m.material; if (mt?.isMeshStandardMaterial && !mt.envMap) mt.envMap = env; });
 
   const ids = ['idle', 'walk', 'wave', 'bow', 'dance'];
   const B = new Blender(ids, 'idle');
@@ -641,6 +729,6 @@ export const BUILDERS = { quadruped: buildQuadruped, humanoid: buildHumanoid, a2
 // Per-robot "photoreal" overrides (prototype): colours + material params matched to the real product photos.
 // The engine merges these onto the robot's model config, so only the listed robots change.
 export const PR = {
-  'agibot-a2-ultra': { type: 'a2', body: 0xdfe3e8, dark: 0x202228, accent: 0x2f7bff, rough: 0.38, metal: 0.1, clear: 0.6, ccr: 0.3, env: 0.95, glowI: 2.8 },
+  'agibot-a2-ultra': { type: 'a2', body: 0xd2d5da, dark: 0x202228, accent: 0x6fa6ee, rough: 0.27, metal: 0.75, clear: 0.08, ccr: 0.5, env: 1.65, glowI: 2.6 },
   'agibot-d1-ultra': { pr: 'd1', body: 0xb9bdc2, dark: 0x7a7f85, accent: 0x2d3136, rough: 0.5, metal: 0.35, clear: 0.22, ccr: 0.4, env: 0.62, glowI: 0 },
 };
