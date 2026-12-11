@@ -21,7 +21,7 @@ button, a, select { font: inherit; color: inherit; }
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
 .tab:hover { background: rgba(255, 255, 255, .1); }
 .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-#titlebar { position: fixed; top: 56px; left: 22px; z-index: 5; pointer-events: none; }
+#titlebar { position: fixed; top: 56px; left: 37px; z-index: 5; pointer-events: none; }
 .cat { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 #titlebar h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip { margin-left: auto; flex: none; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, .06);
@@ -32,14 +32,13 @@ button, a, select { font: inherit; color: inherit; }
 
 #bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
   gap: 12px; padding-bottom: 16px; background: linear-gradient(transparent, #0b0d11 58%); pointer-events: none; }
-#dock { display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; }
+#dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 94vw; pointer-events: auto; }
 #actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; max-width: 94vw; }
 #actions button { border: 1px solid var(--line); background: var(--panel); backdrop-filter: blur(14px); border-radius: 999px;
   padding: 8px 15px; cursor: pointer; font-weight: 500;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
 #actions button:hover { background: rgba(255, 255, 255, .12); border-color: var(--line-hi); }
 #actions button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.dockrow { display: flex; gap: 8px; }
 .ar { border: 0; border-radius: 12px; padding: 11px 18px; cursor: pointer; font-weight: 600; color: #fff; background: var(--accent);
   transition: filter var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .ar:hover { filter: brightness(1.08); } .ar:active { transform: scale(.98); }
@@ -92,7 +91,7 @@ dt { color: var(--muted); } dd { margin: 0; }
   #top { gap: 10px 12px; padding: 12px 14px; flex-wrap: wrap; }
   #tabs { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
   #specsToggle { order: 2; }
-  #titlebar { top: 92px; left: 14px; } #titlebar h1 { font-size: 16px; }
+  #titlebar { top: 92px; left: 31px; } #titlebar h1 { font-size: 16px; }
   .tab { padding: 6px 12px; font-size: 12.5px; }
   #hint { display: none; }
   #panel { width: 100%; }
