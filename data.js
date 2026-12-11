@@ -33,7 +33,7 @@ export const ROBOTS = [
    "type": "quadruped",
    "body": 3883337,
    "dark": 1711136,
-   "accent": 16756736,
+   "accent": 13215850,
    "scale": 1.5,
    "handle": true,
    "kit": true
@@ -69,7 +69,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 14672872,
-   "accent": 4182271,
+   "accent": 13215850,
    "wheels": true,
    "scale": 1.15
   }
@@ -101,7 +101,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15330543,
-   "accent": 4182271
+   "accent": 13215850
   }
  },
  {
@@ -132,7 +132,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15987696,
-   "accent": 5217791
+   "accent": 13215850
   }
  },
  {
@@ -169,7 +169,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15987696,
-   "accent": 5217791,
+   "accent": 13215850,
    "kit": true
   }
  },
@@ -202,7 +202,7 @@ export const ROBOTS = [
    "type": "quadruped",
    "body": 3027512,
    "dark": 1382171,
-   "accent": 4521898
+   "accent": 13215850
   }
  },
  {
@@ -239,8 +239,8 @@ export const ROBOTS = [
   "model": {
    "type": "humanoid",
    "scale": 1,
-   "body": 15659251,
-   "accent": 4182271
+   "body": 10988718,
+   "accent": 13215850
   }
  },
  {
@@ -274,7 +274,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 1,
    "body": 12896721,
-   "accent": 8188096
+   "accent": 13215850
   }
  },
  {
@@ -309,7 +309,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 0.74,
    "body": 15856372,
-   "accent": 4182271
+   "accent": 13215850
   }
  },
  {
@@ -348,7 +348,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 0.74,
    "body": 15856372,
-   "accent": 16757575
+   "accent": 13215850
   }
  },
  {
@@ -385,7 +385,7 @@ export const ROBOTS = [
   "model": {
    "type": "wheeled",
    "body": 15659251,
-   "accent": 4182271
+   "accent": 13215850
   }
  },
  {
@@ -420,7 +420,7 @@ export const ROBOTS = [
    "type": "wheeled",
    "body": 14672872,
    "dark": 2303790,
-   "accent": 16747069
+   "accent": 13215850
   }
  },
  {
@@ -455,7 +455,7 @@ export const ROBOTS = [
   "model": {
    "type": "delivery",
    "body": 16250869,
-   "accent": 6281471
+   "accent": 13215850
   }
  },
  {
@@ -491,7 +491,7 @@ export const ROBOTS = [
   "model": {
    "type": "cleaner",
    "body": 15527664,
-   "accent": 3794316
+   "accent": 13215850
   }
  }
 ];

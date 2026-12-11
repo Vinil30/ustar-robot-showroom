@@ -5,7 +5,7 @@
   --line-hi: rgba(255, 255, 255, .16);
   --text: #edf0f4;
   --muted: #868f9d;
-  --accent: #3fd0ff;
+  --accent: #c9a86a;
   --ease: cubic-bezier(.33, .08, .22, 1);
   --dur: .28s;
 }
@@ -63,7 +63,7 @@ button, a, select { font: inherit; color: inherit; }
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
 .ghost { border-radius: 11px; }
 #actions button:hover, .ghost:hover { background: rgba(255, 255, 255, .08); border-color: var(--line-hi); }
-#actions button.on { background: var(--accent); border-color: var(--accent); color: #05131c; }
+#actions button.on { background: rgba(201, 168, 106, .16); border-color: var(--accent); color: #e6d4ac; }
 
 details { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 summary { font-weight: 600; font-size: 13px; cursor: pointer; }
@@ -76,7 +76,7 @@ dd { margin: 0; }
 .price b { font-size: 16px; letter-spacing: -.01em; }
 
 .ar { width: 100%; margin-bottom: 11px; padding: 12px 14px; border: 0; border-radius: 13px;
-  background: linear-gradient(135deg, var(--accent), #8a7dff); color: #05131c; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: #1a1407; font-weight: 600; cursor: pointer;
   transition: filter var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .ar:hover { filter: brightness(1.08); }
 .ar:active { transform: scale(.985); }

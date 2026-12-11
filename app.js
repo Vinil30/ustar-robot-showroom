@@ -15,7 +15,7 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 0.84;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -36,7 +36,7 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshSta
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.25, 0.03, 128), new THREE.MeshStandardMaterial({ color: 0x161a21, roughness: .5, metalness: 0, envMapIntensity: .25 }));
 plinth.position.y = -0.016; plinth.receiveShadow = true; scene.add(plinth);
-const ringMat = new THREE.MeshBasicMaterial({ color: 0x3fd0ff, toneMapped: false });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xff9d2e, toneMapped: false });
 const ringBoost = 2.5;
 const ring = new THREE.Mesh(new THREE.TorusGeometry(3.22, 0.008, 8, 256), ringMat);
 ring.rotation.x = Math.PI / 2; scene.add(ring);
@@ -46,18 +46,19 @@ for (const r of [1, 2]) {
 }
 
 scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x15181d, 0.35));
-const key = new THREE.DirectionalLight(0xffffff, 2.1);
+const key = new THREE.DirectionalLight(0xffffff, 1.55);
 key.position.set(3.5, 6.5, 3); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
 Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 });
 scene.add(key);
-const fill = new THREE.DirectionalLight(0x9fc4ff, 0.6); fill.position.set(-5, 3, 2); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffffff, 1.4); rim.position.set(-2, 4, -6); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xaebccf, 0.78); fill.position.set(-5, 3, 2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xfff0d8, 1.7); rim.position.set(-3, 5, -5); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xdfe7f2, 1.1); rim2.position.set(4, 3, -5); scene.add(rim2);
 
 // bloom for the glowing parts only
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.45, 2.2);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.4, 2.4);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -123,8 +124,7 @@ function select(id) {
   (inAR ? anchor : scene).add(bot.root);
   bot.root.visible = !inAR || placed;
   $('arPick').value = id;
-  ringMat.color.set(r.model.accent ?? 0x3fd0ff).multiplyScalar(ringBoost);
-  document.documentElement.style.setProperty('--accent', '#' + new THREE.Color(r.model.accent ?? 0x3fd0ff).getHexString());
+  ringMat.color.set(r.model.accent ?? 0xc9a86a).multiplyScalar(ringBoost);
 
   document.querySelectorAll('.item').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   $('cat').textContent = r.category;

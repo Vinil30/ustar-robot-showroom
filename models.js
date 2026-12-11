@@ -5,14 +5,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // ---------- materials & helpers ----------
 export function makeMaterials(m) {
   return {
-    shell: new THREE.MeshPhysicalMaterial({ color: m.body ?? 0xeef0f3, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, envMapIntensity: .55 }),
-    dark: new THREE.MeshPhysicalMaterial({ color: m.dark ?? 0x1c1f25, roughness: .45, clearcoat: .35, clearcoatRoughness: .4 }),
-    joint: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: .3, metalness: .75 }),
+    shell: new THREE.MeshPhysicalMaterial({ color: m.body ?? 0xbcc0c4, roughness: .72, clearcoat: .1, clearcoatRoughness: .7, envMapIntensity: .45 }),
+    dark: new THREE.MeshPhysicalMaterial({ color: m.dark ?? 0x25282d, roughness: .72, metalness: .18, clearcoat: .08, envMapIntensity: .4 }),
+    joint: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: .5, metalness: .8, envMapIntensity: .6 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xc3c8cf, roughness: .22, metalness: 1 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101113, roughness: .95 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0x040507, roughness: .05, metalness: .3, clearcoat: 1, clearcoatRoughness: .02 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0x05070b, roughness: .07, metalness: .4, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }),
     white: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: .6 }),
-    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0x3fd0ff, emissive: m.accent ?? 0x3fd0ff, emissiveIntensity: 4, toneMapped: false }),
+    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0xc9a86a, emissive: m.accent ?? 0xc9a86a, emissiveIntensity: 2.4, toneMapped: false }),
   };
 }
 
@@ -22,6 +22,7 @@ const cyl = (rt, rbm, h, m, s = 40) => mesh(new THREE.CylinderGeometry(rt, rbm, 
 const cap = (r, l, m) => mesh(new THREE.CapsuleGeometry(r, l, 8, 24), m);
 const sph = (r, m) => mesh(new THREE.SphereGeometry(r, 32, 20), m);
 const tor = (r, t, m) => mesh(new THREE.TorusGeometry(r, t, 12, 64), m);
+const act = (r, h, m) => { const c = cyl(r, r, h, m, 28); c.rotation.x = Math.PI / 2; return c; };   // joint disc, hinge axis z
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -163,35 +164,43 @@ function buildQuadruped(M, o) {
 // ---------- humanoid upper body (shared by humanoids and wheeled robots) ----------
 function upperBody(M, parent, armLen = 1) {
   const chest = grp(parent);
-  chest.add(at(rb(0.22, 0.14, 0.30, 0.06, M.dark), 0, 0.07, 0));                  // waist
+  chest.add(at(rb(0.22, 0.14, 0.30, 0.06, M.dark), 0, 0.07, 0));                   // waist
   chest.add(at(rb(0.27, 0.30, 0.42, 0.1, M.shell), 0, 0.29, 0));                   // chest shell
-  chest.add(at(rb(0.02, 0.15, 0.22, 0.009, M.glass), 0.135, 0.31, 0));             // chest panel
-  chest.add(at(rb(0.006, 0.012, 0.15, 0.0029, M.glow), 0.147, 0.355, 0));
-  chest.add(at(rb(0.09, 0.24, 0.3, 0.035, M.dark), -0.15, 0.3, 0));                // backpack
-  const neck = grp(chest, 0, 0.44, 0);
-  neck.add(at(cyl(0.045, 0.05, 0.08, M.joint), 0, 0.02, 0));
-  const head = grp(neck, 0, 0.07, 0);
-  head.add(at(rb(0.21, 0.24, 0.205, 0.09, M.shell), 0, 0.11, 0));
-  head.add(at(rb(0.03, 0.145, 0.17, 0.014, M.glass), 0.094, 0.11, 0));
-  for (const z of [-0.042, 0.042]) head.add(at(rb(0.006, 0.016, 0.046, 0.0029, M.glow), 0.111, 0.13, z));
+  chest.add(at(rb(0.2, 0.05, 0.42, 0.02, M.dark), 0, 0.46, 0));                    // collar
+  for (const z of [-0.19, 0.19]) chest.add(at(rb(0.09, 0.32, 0.05, 0.02, M.dark), 0, 0.3, z));   // side panels
+  chest.add(at(rb(0.03, 0.15, 0.2, 0.012, M.glass), 0.136, 0.31, 0));              // chest panel
+  chest.add(at(rb(0.008, 0.012, 0.13, 0.004, M.glow), 0.153, 0.36, 0));
+  chest.add(at(rb(0.09, 0.26, 0.3, 0.035, M.dark), -0.16, 0.3, 0));                // backpack
+  const neck = grp(chest, 0, 0.45, 0);
+  neck.add(act(0.05, 0.1, M.joint));
+  neck.add(at(cyl(0.038, 0.044, 0.06, M.dark), 0, 0.04, 0));
+  const head = grp(neck, 0, 0.09, 0);
+  head.add(at(rb(0.2, 0.22, 0.2, 0.085, M.shell), 0, 0.1, 0));                     // helmet
+  head.add(at(rb(0.055, 0.12, 0.215, 0.03, M.glass), 0.1, 0.11, 0));               // visor
+  for (const z of [-0.05, 0.05]) head.add(at(rb(0.012, 0.03, 0.055, 0.005, M.glow), 0.132, 0.12, z));   // eyes
+  head.add(at(rb(0.03, 0.012, 0.215, 0.004, M.dark), 0.12, 0.185, 0));             // brow
+  head.add(at(rb(0.055, 0.03, 0.1, 0.012, M.dark), 0.1, 0.02, 0));                 // chin sensor
   for (const s of [-1, 1]) {
-    const e = cyl(0.042, 0.042, 0.03, M.dark); e.rotation.x = Math.PI / 2; head.add(at(e, 0, 0.11, s * 0.104));
-    const r = tor(0.03, 0.004, M.glow); head.add(at(r, 0, 0.11, s * 0.12));
+    const e = cyl(0.04, 0.04, 0.035, M.joint); e.rotation.x = Math.PI / 2; head.add(at(e, 0, 0.1, s * 0.1));
+    head.add(at(tor(0.028, 0.005, M.glow), 0, 0.1, s * 0.118));
   }
   const arms = {};
-  for (const s of [-1, 1]) {                                                       // +1 = right (+z), -1 = left
-    const sh = grp(chest, 0, 0.37, s * 0.235);
-    sh.add(sph(0.068, M.joint));
-    sh.add(at(rb(0.13, 0.1, 0.11, 0.045, M.shell), 0, 0.02, s * 0.015));
-    sh.add(at(rb(0.095, 0.27 * armLen, 0.095, 0.04, M.shell), 0, -0.15 * armLen, 0));
+  for (const s of [-1, 1]) {                                                        // +1 = right (+z), -1 = left
+    const sh = grp(chest, 0, 0.38, s * 0.24);
+    sh.add(sph(0.072, M.joint));
+    sh.add(at(act(0.076, 0.1, M.joint), 0, 0, s * 0.03));                           // shoulder actuator
+    sh.add(at(rb(0.14, 0.13, 0.13, 0.055, M.shell), 0, 0.03, s * 0.02));            // pauldron
+    sh.add(at(rb(0.092, 0.26 * armLen, 0.092, 0.04, M.shell), 0, -0.15 * armLen, 0));
+    sh.add(at(rb(0.098, 0.025, 0.098, 0.008, M.dark), 0, -0.05 * armLen, 0));       // arm seam
     const el = grp(sh, 0, -0.29 * armLen, 0);
-    el.add(sph(0.048, M.joint));
-    el.add(at(rb(0.075, 0.24 * armLen, 0.08, 0.033, M.dark), 0, -0.13 * armLen, 0));
-    el.add(at(rb(0.088, 0.12, 0.092, 0.036, M.shell), 0, -0.08, 0));
+    el.add(act(0.052, 0.095, M.joint));                                             // elbow actuator
+    el.add(at(rb(0.072, 0.23 * armLen, 0.078, 0.03, M.dark), 0, -0.13 * armLen, 0));
+    el.add(at(rb(0.086, 0.1, 0.09, 0.034, M.shell), 0, -0.07, 0));
     const hand = grp(el, 0, -0.27 * armLen, 0);
-    hand.add(at(rb(0.075, 0.08, 0.035, 0.014, M.dark), 0, -0.035, 0));
-    for (let f = 0; f < 4; f++) hand.add(at(rb(0.016, 0.06, 0.02, 0.007, M.joint), -0.026 + f * 0.0175, -0.1, 0));
-    hand.add(at(rb(0.018, 0.045, 0.02, 0.007, M.joint), 0.04, -0.05, -s * 0.012));
+    hand.add(at(cyl(0.036, 0.036, 0.028, M.joint), 0, 0.01, 0));                    // wrist
+    hand.add(at(rb(0.072, 0.075, 0.034, 0.014, M.dark), 0, -0.04, 0));
+    for (let f = 0; f < 4; f++) hand.add(at(rb(0.014, 0.058, 0.018, 0.006, M.joint), -0.024 + f * 0.016, -0.1, 0));
+    hand.add(at(rb(0.016, 0.044, 0.018, 0.006, M.joint), 0.038, -0.055, -s * 0.012));
     arms[s] = { sh, el, hand };
   }
   return { chest, neck, head, arms };
@@ -208,21 +217,26 @@ function buildHumanoid(M, o) {
   const S = o.scale ?? 1;
   const root = new THREE.Group(), inner = grp(root); inner.scale.setScalar(S);
   const hips = grp(inner, 0, 0.93, 0);
-  hips.add(rb(0.22, 0.13, 0.34, 0.05, M.dark));
+  hips.add(rb(0.23, 0.14, 0.34, 0.05, M.dark));
+  hips.add(at(rb(0.2, 0.05, 0.3, 0.02, M.shell), 0, 0.06, 0));                      // pelvis cap
   const spine = grp(hips, 0, 0.06, 0);
   const U = upperBody(M, spine);
   const legs = {};
   for (const s of [-1, 1]) {
     const hp = grp(hips, 0, -0.05, s * 0.1);
-    hp.add(sph(0.07, M.joint));
-    hp.add(at(rb(0.15, 0.36, 0.15, 0.06, M.shell), 0, -0.2, 0));
+    hp.add(sph(0.072, M.joint));
+    hp.add(at(act(0.07, 0.1, M.joint), 0, 0, s * 0.03));                            // hip actuator
+    hp.add(at(rb(0.15, 0.34, 0.15, 0.06, M.shell), 0, -0.2, 0));                    // thigh
+    hp.add(at(rb(0.155, 0.025, 0.155, 0.01, M.dark), 0, -0.11, 0));                 // thigh seam
     const kn = grp(hp, 0, -0.42, 0);
-    kn.add(sph(0.06, M.joint));
-    kn.add(at(rb(0.12, 0.36, 0.12, 0.05, M.shell), 0, -0.2, 0));
-    kn.add(at(rb(0.02, 0.22, 0.08, 0.009, M.dark), 0.06, -0.2, 0));
+    kn.add(act(0.058, 0.12, M.joint));                                              // knee actuator
+    kn.add(at(rb(0.12, 0.34, 0.12, 0.05, M.shell), 0, -0.2, 0));                    // shin
+    kn.add(at(rb(0.035, 0.26, 0.09, 0.012, M.dark), 0.055, -0.2, 0));               // shin guard
     const an = grp(kn, 0, -0.41, 0);
-    an.add(sph(0.045, M.joint));
-    an.add(at(rb(0.24, 0.06, 0.11, 0.025, M.dark), 0.04, -0.03, 0));
+    an.add(act(0.045, 0.09, M.joint));                                              // ankle
+    an.add(at(rb(0.11, 0.05, 0.12, 0.02, M.dark), 0, -0.02, 0));                    // ankle block
+    an.add(at(rb(0.25, 0.05, 0.12, 0.02, M.shell), 0.05, -0.05, 0));                // foot
+    an.add(at(rb(0.08, 0.035, 0.11, 0.012, M.dark), 0.17, -0.058, 0));              // toe
     legs[s] = { hp, kn, an };
   }
 
