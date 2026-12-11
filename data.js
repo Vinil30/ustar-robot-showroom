@@ -503,7 +503,7 @@ export const ROBOTS = [
 // Sources: AGIBOT store / Generation Robots / RobotShop datasheets (D1 family, A2/X2/G2),
 //   Pudu (BellaBot Pro 570x550x1290 mm). Values marked ~ are estimated between known models.
 export const REAL = {
- "agibot-d1-maxpro":   { l: 1.23,  w: 0.53, h: 0.87 },   // 1230 x 530 x 730 mm body; 0.87 m to the antenna tips (measured on the side photo)
+ "agibot-d1-maxpro":   { l: 1.23,  w: 0.53, h: 0.87, label: '1.23 m long · 0.53 m wide · 0.73 m tall' },   // 1230 x 530 x 730 mm body; 0.87 m to the antenna tips (measured on the side photo)
  "agibot-d1-max":      { h: 0.68 },                       // wheel-leg MaxPro body, ~1.0 m long (estimate); fit by height so the wheels keep their shape
  "agibot-d1-ultra":   { l: 0.63,  w: 0.36, h: 0.42 },   // 630 x 360 x 420 mm
  "agibot-d1-edu":     { l: 0.635, w: 0.36, h: 0.42 },   // 635 x 360 x 420 mm

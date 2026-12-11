@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js?v=12';
-import { BUILDERS, makeMaterials, PR } from './models.js?v=12';
+import { ROBOTS, REAL } from './data.js?v=13';
+import { BUILDERS, makeMaterials, PR } from './models.js?v=13';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -92,7 +92,13 @@ export function createEngine({ onSelect, onAct } = {}) {
     bot.height = real.h;
     bot.root.updateMatrixWorld(true); _box.setFromObject(bot.root);
     bot.ground = -_box.min.y; bot.root.position.y = bot.ground;
+    bot.size = _box.getSize(new THREE.Vector3());
   }
+  const sizeText = r => {                          // "1.23 m long · 0.53 m wide · 0.73 m tall" from the real spec
+    const R = REAL[r.id]; if (!R) return ''; if (R.label) return R.label;
+    const f = v => Math.round(v * 100) / 100 + ' m';
+    return R.l && R.w ? `${f(R.l)} long · ${f(R.w)} wide · ${f(R.h)} tall` : `${f(R.h)} tall`;
+  };
 
   function select(id) {
     const r = ROBOTS.find(x => x.id === id); if (!r) return;
@@ -164,10 +170,15 @@ export function createEngine({ onSelect, onAct } = {}) {
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.38 }));
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.visible = false; anchor.add(catcher);
   const reticle = new THREE.Group(); reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
-  reticle.add(new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })));
-  reticle.add(new THREE.Mesh(new THREE.CircleGeometry(0.03, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+  const reticleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  reticle.add(new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 56).rotateX(-Math.PI / 2), reticleMat));
+  reticle.add(new THREE.Mesh(new THREE.CircleGeometry(0.03, 24).rotateX(-Math.PI / 2), reticleMat));
   scene.add(key.target);
   let inAR = false, placed = false, hitSource = null;
+  // Placement only counts on the floor: the lowest flat surface seen so far, well below the phone and not right at your feet.
+  // Until then the robot is not shown, so it can't land on a bed or desk next to the camera and look oversized.
+  let floorY = Infinity, canPlace = false, hintKey = '';
+  const hint = (k, text) => { if (k === hintKey) return; hintKey = k; $('arHint').hidden = !text; $('arHint').textContent = text || ''; };
 
   for (const r of ROBOTS) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name.replace('AGIBOT ', ''); $('arPick').append(o); }
   $('arPick').onchange = e => select(e.target.value);
@@ -212,27 +223,45 @@ export function createEngine({ onSelect, onAct } = {}) {
     } catch (e) { toast('Could not start AR: ' + e.message); }
   }
   function enterAR(session) {
-    inAR = true; placed = false;
+    inAR = true; placed = false; floorY = Infinity; canPlace = false; hintKey = '';
     studio.forEach(o => (o.visible = false));
     scene.background = null; scene.fog = null; controls.enabled = false;
     anchor.add(bot.root); bot.root.position.set(0, bot.ground || 0, 0); bot.root.rotation.set(0, 0, 0); bot.root.visible = false;
-    catcher.visible = true;
-    $('arUI').hidden = false; $('arHint').hidden = false; $('arHint').textContent = 'Move your phone slowly over the floor, then tap to place the robot';
+    catcher.visible = false;
+    $('arUI').hidden = false; hint('scan', 'Point your phone at the floor and move it slowly');
     session.requestReferenceSpace('viewer').then(sp => session.requestHitTestSource({ space: sp })).then(h => (hitSource = h));
     session.addEventListener('select', placeRobot);
     session.addEventListener('end', exitAR);
   }
   const tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
-  function placeRobot() {
-    if (placed || !reticle.visible) return;
-    reticle.matrix.decompose(tmpP, tmpQ, tmpS);
-    anchor.position.copy(tmpP);
-    const cam = renderer.xr.getCamera().getWorldPosition(new THREE.Vector3()).sub(tmpP);
-    anchor.rotation.set(0, Math.atan2(-cam.z, cam.x), 0);
+  function placeRobot() {                          // the live preview already stands where the robot goes: tap just drops it
+    if (placed || !canPlace) return;
     bot.root.position.set(0, bot.ground || 0, 0); bot.root.rotation.set(0, 0, 0); bot.root.visible = true;
-    placed = true; reticle.visible = false; $('arHint').hidden = true;
+    placed = true; reticle.visible = false; catcher.visible = true;
+    hint('placed', 'Real size: ' + sizeText(cur)); clearTimeout(placeRobot.h); placeRobot.h = setTimeout(() => placed && hint('', ''), 4500);
   }
-  $('arMove').onclick = () => { placed = false; $('arHint').hidden = false; $('arHint').textContent = 'Tap the floor where the robot should go'; };
+  const _cam = new THREE.Vector3(), _up = new THREE.Vector3();
+  function previewAt(pose) {                       // floor test + real-size live preview at the reticle
+    const m = pose.transform.matrix; reticle.matrix.fromArray(m); reticle.visible = true;
+    reticle.matrix.decompose(tmpP, tmpQ, tmpS); _up.set(0, 1, 0).applyQuaternion(tmpQ);
+    renderer.xr.getCamera().getWorldPosition(_cam);
+    const flat = _up.y > 0.9;
+    if (flat) floorY = Math.min(floorY, tmpP.y);
+    const onFloor = flat && tmpP.y <= floorY + 0.12 && _cam.y - tmpP.y > 0.45;
+    const reach = Math.max(bot.size?.x ?? 0.6, bot.size?.y ?? 0.6, bot.size?.z ?? 0.6);
+    const farEnough = Math.hypot(tmpP.x - _cam.x, tmpP.z - _cam.z) >= 0.45 + 0.35 * reach;
+    canPlace = onFloor && farEnough;
+    reticleMat.color.set(canPlace ? 0xffffff : 0xffb020);
+    if (canPlace) {
+      anchor.position.copy(tmpP); anchor.rotation.set(0, Math.atan2(-(_cam.z - tmpP.z), _cam.x - tmpP.x), 0);
+      bot.root.position.set(0, bot.ground || 0, 0); bot.root.rotation.set(0, 0, 0);
+      hint('ok-' + cur.id, `Real size: ${sizeText(cur)}. Tap to place it here`);
+    } else if (onFloor) hint('back', 'Step back a little so the whole robot fits');
+    else hint(flat ? 'raised' : 'floor', flat ? 'That looks like a table or bed. Point at the floor so the robot stands at real size' : 'Point your phone at the floor');
+    bot.root.visible = canPlace; catcher.visible = canPlace;
+  }
+  if (location.search.includes('dbg')) window.__ar = { previewAt, placeRobot, anchor, get state() { return { canPlace, placed, floorY, hint: $('arHint').textContent, visible: bot.root.visible, at: anchor.position.toArray().map(v => +v.toFixed(2)) }; }, start() { inAR = true; placed = false; floorY = Infinity; hintKey = ''; anchor.add(bot.root); } };
+  $('arMove').onclick = () => { placed = false; canPlace = false; hint('move', 'Point at the floor where the robot should go'); };
   $('arIntro').onclick = introduce;
   $('arExit').onclick = () => renderer.xr.getSession()?.end();
   function exitAR() {
@@ -254,7 +283,8 @@ export function createEngine({ onSelect, onAct } = {}) {
       if (xrFrame && hitSource && !placed) {
         const hits = xrFrame.getHitTestResults(hitSource);
         const pose = hits.length && hits[0].getPose(renderer.xr.getReferenceSpace());
-        reticle.visible = !!pose; if (pose) reticle.matrix.fromArray(pose.transform.matrix);
+        if (pose) previewAt(pose);
+        else { reticle.visible = false; canPlace = false; if (bot) bot.root.visible = false; catcher.visible = false; hint('scan', 'Point your phone at the floor and move it slowly'); }
       }
       if (bot) {
         bot.update(dt, t, renderer.xr.getCamera().getWorldPosition(new THREE.Vector3()));
