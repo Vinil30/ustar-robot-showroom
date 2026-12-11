@@ -54,5 +54,5 @@ $('intro').onclick = () => eng.introduce();
 $('specsToggle').onclick = () => { $('panel').hidden = !$('panel').hidden; };
 $('panelClose').onclick = () => { $('panel').hidden = true; };
 
-eng.setInset(0, 64);
+eng.setInset(0, 48);
 eng.select(location.hash.slice(1) || 'agibot-d1-ultra');
