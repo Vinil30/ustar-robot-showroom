@@ -75,6 +75,7 @@ export function createEngine({ onSelect, onAct } = {}) {
 
   let bot = null, cur = null, current = 'idle';
   const camGoal = { target: new THREE.Vector3(), dist: 3 };
+  let zoom = 1;                                    // layouts zoom out on narrow screens to leave room for chrome
   const _box = new THREE.Box3(), _sz = new THREE.Vector3();
   function fitReal(bot, r) {
     const real = REAL[r.id]; if (!real) return;
@@ -103,7 +104,8 @@ export function createEngine({ onSelect, onAct } = {}) {
     onSelect?.(r, bot.actions);
     setAction(bot.actions[0][0]);
     const h = bot.height;
-    camGoal.dist = Math.max(2.1, h * 2.05 + 1.25);
+    camGoal.base = Math.max(2.1, h * 2.05 + 1.25);
+    camGoal.dist = camGoal.base * zoom;
     camGoal.target.set(0, h * 0.48, 0);
     const dir = new THREE.Vector3(1, 0.42, 1.05).normalize();
     if (!select.done) { controls.target.copy(camGoal.target); camera.position.copy(dir.multiplyScalar(camGoal.dist)).add(camGoal.target); select.done = true; }
@@ -250,5 +252,9 @@ export function createEngine({ onSelect, onAct } = {}) {
   resize();
   renderer.setAnimationLoop(frame);
 
-  return { select, setAction, introduce, startAR, setInset: (x, y) => { insetX = x; insetY = y; resize(); } };
+  return {
+    select, setAction, introduce, startAR,
+    setInset: (x, y) => { insetX = x; insetY = y; resize(); },
+    setZoom: z => { zoom = z; if (camGoal.base) { camGoal.dist = camGoal.base * zoom; camGoal.reframe = 1; } },
+  };
 }

@@ -54,5 +54,6 @@ $('intro').onclick = () => eng.introduce();
 $('specsToggle').onclick = () => { $('panel').hidden = !$('panel').hidden; };
 $('panelClose').onclick = () => { $('panel').hidden = true; };
 
-eng.setInset(0, 48);
+const applyView = () => { const m = innerWidth < 760; eng.setZoom(m ? 1.35 : 1); eng.setInset(0, m ? 58 : 68); };
+applyView(); addEventListener('resize', applyView);
 eng.select(location.hash.slice(1) || 'agibot-d1-ultra');

@@ -21,14 +21,14 @@ button, a, select { font: inherit; color: inherit; }
   color: var(--muted); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .tab:hover { color: var(--text); }
 .tab.on { background: var(--accent); color: #fff; }
-#titlebar { position: fixed; top: 46px; left: 37px; z-index: 5; pointer-events: none; }
+#titlebar { text-align: center; pointer-events: none; margin-bottom: 2px; }
 .cat { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 #titlebar h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip { margin-left: auto; flex: none; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, .06);
   border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 500; transition: background var(--dur) var(--ease); }
 .chip:hover { background: rgba(255, 255, 255, .12); }
 
-#hint { position: fixed; top: 106px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 12px; color: var(--muted); pointer-events: none; }
+#hint { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 12px; color: var(--muted); pointer-events: none; }
 
 #bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
   gap: 12px; padding-bottom: 16px; background: linear-gradient(transparent, #0b0d11 58%); pointer-events: none; }
@@ -91,7 +91,7 @@ dt { color: var(--muted); } dd { margin: 0; }
   #top { gap: 10px 12px; padding: 12px 14px; flex-wrap: wrap; }
   #tabs { position: static; transform: none; order: 3; margin: 4px auto 0; max-width: 100%; overflow-x: auto; }
   #specsToggle { order: 2; }
-  #titlebar { top: 122px; left: 31px; } #titlebar h1 { font-size: 16px; }
+  #titlebar h1 { font-size: 17px; }
   .tab { padding: 6px 12px; font-size: 12.5px; }
   #hint { display: none; }
   #panel { width: 100%; }
