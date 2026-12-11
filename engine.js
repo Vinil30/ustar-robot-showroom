@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js';
-import { BUILDERS, makeMaterials } from './models.js';
+import { ROBOTS, REAL } from './data.js?v=6';
+import { BUILDERS, makeMaterials } from './models.js?v=6';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -177,17 +177,21 @@ export function createEngine({ onSelect, onAct } = {}) {
     clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
   }
   // iPhone / iPad: open Apple AR Quick Look with the prebuilt, real-scale USDZ in /ar/.
-  // Synchronous click inside the tap gesture — AR Quick Look ignores blob URLs and needs a real .usdz file.
+  // Needs a real .usdz file (blob URLs are ignored) and an <img> inside the rel="ar" anchor.
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const AR_PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   function startARiOS() {
     if (!cur) return;
+    const href = new URL('../ar/' + cur.id + '.usdz', location.href).href;
     const a = document.createElement('a');
-    a.rel = 'ar';
-    a.href = new URL('../ar/' + cur.id + '.usdz', location.href).href;
-    const img = document.createElement('img'); img.alt = cur.name; a.append(img);
-    a.style.display = 'none'; document.body.append(a);
+    a.rel = 'ar'; a.href = href;
+    const img = document.createElement('img'); img.src = AR_PX; img.width = img.height = 1; a.append(img);
+    a.style.cssText = 'position:fixed;left:-9999px';
+    document.body.append(a);
     a.click();
-    setTimeout(() => a.remove(), 4000);
+    setTimeout(() => a.remove(), 2000);
+    toast(`Opening in AR… <button id="arqlTap" style="margin-top:8px;background:#1f8bff;color:#fff;border:0;border-radius:8px;padding:9px 13px;font:inherit;font-weight:700;cursor:pointer">Didn’t open? Tap here ›</button>`, 15000);
+    const tap = $('arqlTap'); if (tap) tap.onclick = () => { location.href = href; };
   }
 
   async function startAR() {
