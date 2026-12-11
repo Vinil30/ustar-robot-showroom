@@ -1,17 +1,33 @@
 import { createEngine, ROBOTS, REAL, fmt } from '../engine.js';
 const $ = id => document.getElementById(id);
 const cm = m => Math.round(m * 100);
+const GROUPS = { quadruped: 'Robot dogs', humanoid: 'Humanoids', wheeled: 'Service robots', delivery: 'Service robots', cleaner: 'Service robots' };
 
 const eng = createEngine({ onSelect, onAct });
+let activeCat = '';
 
-for (const r of ROBOTS) {
-  const b = document.createElement('button'); b.className = 'thumb'; b.dataset.id = r.id;
-  b.innerHTML = `<b>${r.name.replace('AGIBOT ', '')}</b><span>${r.category}</span>`;
-  b.onclick = () => { eng.select(r.id); b.scrollIntoView({ inline: 'center', behavior: 'smooth' }); };
-  $('strip').append(b);
+const cats = [...new Set(ROBOTS.map(r => GROUPS[r.model.type]))];
+const firstOf = cat => ROBOTS.find(r => GROUPS[r.model.type] === cat).id;
+cats.forEach(cat => {
+  const t = document.createElement('button'); t.className = 'tab'; t.textContent = cat;
+  t.onclick = () => { showCat(cat); eng.select(firstOf(cat)); };
+  $('tabs').append(t);
+});
+
+function showCat(cat) {
+  activeCat = cat;
+  $('tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.textContent === cat));
+  const box = $('strip'); box.innerHTML = '';
+  ROBOTS.filter(r => GROUPS[r.model.type] === cat).forEach(r => {
+    const b = document.createElement('button'); b.className = 'thumb'; b.dataset.id = r.id;
+    b.innerHTML = `<b>${r.name.replace('AGIBOT ', '')}</b><span>${r.category}</span>`;
+    b.onclick = () => { eng.select(r.id); b.scrollIntoView({ inline: 'center', behavior: 'smooth' }); };
+    box.append(b);
+  });
 }
 
 function onSelect(r, actions) {
+  if (GROUPS[r.model.type] !== activeCat) showCat(GROUPS[r.model.type]);
   $('cat').textContent = r.category;
   $('name').textContent = r.name;
   $('summary').textContent = r.summary;
@@ -26,7 +42,7 @@ function onSelect(r, actions) {
     const b = document.createElement('button'); b.textContent = label; b.dataset.a = aid;
     b.onclick = () => eng.setAction(aid); box.append(b);
   });
-  document.querySelectorAll('.thumb').forEach(b => b.classList.toggle('on', b.dataset.id === r.id));
+  $('strip').querySelectorAll('.thumb').forEach(b => b.classList.toggle('on', b.dataset.id === r.id));
 }
 
 function onAct(aid) {

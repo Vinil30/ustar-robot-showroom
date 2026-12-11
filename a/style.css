@@ -15,14 +15,20 @@ button, a, select { font: inherit; color: inherit; }
   padding: 16px 20px; background: linear-gradient(#0b0d11cc, transparent); }
 .brand { flex: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -.02em; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-#titlebar { min-width: 0; }
+#tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { border: 1px solid var(--line); background: rgba(255, 255, 255, .04); border-radius: 999px; padding: 7px 14px;
+  cursor: pointer; font-weight: 500; font-size: 13px;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.tab:hover { background: rgba(255, 255, 255, .1); }
+.tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#titlebar { position: fixed; top: 56px; left: 22px; z-index: 5; pointer-events: none; }
 .cat { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 #titlebar h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip { margin-left: auto; flex: none; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, .06);
   border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 500; transition: background var(--dur) var(--ease); }
 .chip:hover { background: rgba(255, 255, 255, .12); }
 
-#hint { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 12px; color: var(--muted); pointer-events: none; }
+#hint { position: fixed; top: 106px; left: 50%; transform: translateX(-50%); z-index: 4; font-size: 12px; color: var(--muted); pointer-events: none; }
 
 #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: 104px; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 #actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; max-width: 94vw; }
