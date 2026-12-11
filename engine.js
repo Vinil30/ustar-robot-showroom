@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js?v=6';
-import { BUILDERS, makeMaterials } from './models.js?v=6';
+import { ROBOTS, REAL } from './data.js?v=7';
+import { BUILDERS, makeMaterials, PR } from './models.js?v=7';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -98,12 +98,13 @@ export function createEngine({ onSelect, onAct } = {}) {
     const r = ROBOTS.find(x => x.id === id); if (!r) return;
     cur = r;
     if (bot) { bot.root.removeFromParent(); bot.root.traverse(o => { o.geometry?.dispose(); }); }
-    bot = BUILDERS[r.model.type](makeMaterials(r.model), r.model);
+    const m = PR[r.id] ? { ...r.model, ...PR[r.id] } : r.model;
+    bot = BUILDERS[m.type](makeMaterials(m), m);
     fitReal(bot, r);
     (inAR ? anchor : scene).add(bot.root);
     bot.root.visible = !inAR || placed;
     $('arPick').value = id;
-    ringMat.color.set(r.model.accent ?? 0x1f8bff).multiplyScalar(ringBoost);
+    ringMat.color.set(m.accent ?? 0x1f8bff).multiplyScalar(ringBoost);
     fillActions($('arActions'));
     onSelect?.(r, bot.actions);
     setAction(bot.actions[0][0]);

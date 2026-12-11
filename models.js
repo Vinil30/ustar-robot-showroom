@@ -5,14 +5,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // ---------- materials & helpers ----------
 export function makeMaterials(m) {
   return {
-    shell: new THREE.MeshPhysicalMaterial({ color: m.body ?? 0xbcc0c4, roughness: .72, clearcoat: .1, clearcoatRoughness: .7, envMapIntensity: .45 }),
+    shell: new THREE.MeshPhysicalMaterial({ color: m.body ?? 0xbcc0c4, roughness: m.rough ?? .72, metalness: m.metal ?? 0, clearcoat: m.clear ?? .1, clearcoatRoughness: m.ccr ?? .7, envMapIntensity: m.env ?? .45 }),
     dark: new THREE.MeshPhysicalMaterial({ color: m.dark ?? 0x25282d, roughness: .72, metalness: .18, clearcoat: .08, envMapIntensity: .4 }),
     joint: new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: .5, metalness: .8, envMapIntensity: .6 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xc3c8cf, roughness: .22, metalness: 1 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101113, roughness: .95 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x05070b, roughness: .07, metalness: .4, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }),
     white: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: .6 }),
-    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0x1f8bff, emissive: m.accent ?? 0x1f8bff, emissiveIntensity: 2.4, toneMapped: false }),
+    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0x1f8bff, emissive: m.accent ?? 0x1f8bff, emissiveIntensity: m.glowI ?? 2.4, toneMapped: false }),
   };
 }
 
@@ -229,6 +229,24 @@ function setArm(a, p, s) {
   a.el.rotation.set(p['elX' + k] ?? 0, 0, p['elZ' + k] ?? 0);
 }
 
+// Photoreal detailing for the A2: the AGIBOT wordmark decal and the blue sternum curve from the real product.
+function brandA2(M, U) {
+  const cv = document.createElement('canvas'); cv.width = 400; cv.height = 110;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#2a2d33'; g.font = '700 74px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('AGIBOT', 200, 60);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.041), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+  mark.position.set(0.1392, 0.41, 0); mark.rotation.y = Math.PI / 2;
+  U.chest.add(mark);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.138, 0.37, -0.085),
+    new THREE.Vector3(0.145, 0.305, 0),
+    new THREE.Vector3(0.138, 0.37, 0.085),
+  ]);
+  U.chest.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0055, 8, false), M.glow));
+}
+
 // ---------- humanoid (AGIBOT A2 / X2) ----------
 function buildHumanoid(M, o) {
   const S = o.scale ?? 1;
@@ -238,6 +256,7 @@ function buildHumanoid(M, o) {
   hips.add(at(rb(0.2, 0.05, 0.3, 0.02, M.shell), 0, 0.06, 0));                      // pelvis cap
   const spine = grp(hips, 0, 0.06, 0);
   const U = upperBody(M, spine);
+  if (o.pr === 'a2') brandA2(M, U);
   const legs = {};
   for (const s of [-1, 1]) {
     const hp = grp(hips, 0, -0.05, s * 0.1);
@@ -484,3 +503,10 @@ function buildCleaner(M, o) {
 }
 
 export const BUILDERS = { quadruped: buildQuadruped, humanoid: buildHumanoid, wheeled: buildWheeled, delivery: buildDelivery, cleaner: buildCleaner };
+
+// Per-robot "photoreal" overrides (prototype): colours + material params matched to the real product photos.
+// The engine merges these onto the robot's model config, so only the listed robots change.
+export const PR = {
+  'agibot-a2-ultra': { pr: 'a2', body: 0xedeff2, dark: 0x202228, accent: 0x2f7bff, rough: 0.36, clear: 0.8, ccr: 0.33, env: 0.78, glowI: 2.8 },
+  'agibot-d1-ultra': { pr: 'd1', body: 0xb9bdc2, dark: 0x7a7f85, accent: 0x2d3136, rough: 0.5, metal: 0.35, clear: 0.22, ccr: 0.4, env: 0.62, glowI: 0 },
+};
