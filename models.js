@@ -341,7 +341,7 @@ function buildA2(M, o) {
   }
   const spine = grp(hips, 0, 0.06, 0);
   const chest = grp(spine);
-  chest.add(at(rb(0.2, 0.2, 0.3, 0.06, M.dark), -0.01, 0.1, 0));           // black lower torso
+  chest.add(at(rb(0.19, 0.23, 0.25, 0.07, M.dark), -0.01, 0.08, 0));       // black lower torso (narrow waist)
   chest.add(at(rb(0.25, 0.34, 0.42, 0.11, M.shell), 0.02, 0.33, 0));       // broad white chest shield
   chest.add(at(rb(0.19, 0.17, 0.32, 0.05, M.dark), -0.11, 0.34, 0));       // flatter backpack (rear)
   chest.add(at(rb(0.17, 0.05, 0.34, 0.02, M.dark), 0, 0.49, 0));           // collar
@@ -360,10 +360,10 @@ function buildA2(M, o) {
     sh.add(sph(0.075, M.joint));
     sh.add(at(ell(0.095, 0.1, 0.085, M.shell), 0, 0.02, s * 0.015));      // rounded pauldron
     sh.add(at(rb(0.02, 0.1, 0.014, 0.005, M.glow), 0.065, 0.02, s * 0.078)); // blue shoulder strip
-    sh.add(at(cyl(0.052, 0.043, 0.26, M.shell, 20), 0, -0.16, 0));        // tapered white upper arm
+    sh.add(at(cyl(0.06, 0.047, 0.27, M.shell, 22), 0, -0.165, 0));        // fuller white upper arm
     const el = grp(sh, 0, -0.3, 0);
-    el.add(cyl(0.05, 0.05, 0.055, M.joint));
-    el.add(at(cyl(0.044, 0.033, 0.24, M.dark, 20), 0, -0.14, 0));         // tapered dark forearm
+    el.add(cyl(0.052, 0.052, 0.06, M.joint));
+    el.add(at(cyl(0.051, 0.037, 0.25, M.dark, 22), 0, -0.145, 0));        // tapered dark forearm
     const hand = grp(el, 0, -0.275, 0);
     hand.add(at(cyl(0.034, 0.03, 0.03, M.joint), 0, 0.01, 0));
     hand.add(at(rb(0.07, 0.08, 0.035, 0.015, M.dark), 0, -0.045, 0));
@@ -378,16 +378,18 @@ function buildA2(M, o) {
     hp.add(sph(0.082, M.joint));
     const disc = cyl(0.088, 0.088, 0.075, M.joint, 24); disc.rotation.x = Math.PI / 2; hp.add(at(disc, 0, 0, s * 0.04));
     for (let i = 0; i < 4; i++) { const r = cyl(0.091, 0.091, 0.011, M.dark, 24); r.rotation.x = Math.PI / 2; hp.add(at(r, 0, 0, s * 0.04 + (i - 1.5) * 0.017)); }
-    hp.add(at(cyl(0.11, 0.072, 0.34, M.shell, 22), 0, -0.2, 0));          // teardrop white thigh
-    hp.add(at(rb(0.08, 0.3, 0.03, 0.01, M.shell), 0.07, -0.2, 0));        // thigh front plate
+    const thigh = cyl(0.132, 0.082, 0.35, M.shell, 24); thigh.scale.set(0.9, 1, 1.08); hp.add(at(thigh, 0.012, -0.2, 0));  // full teardrop thigh
+    hp.add(at(ell(0.082, 0.12, 0.105, M.shell), 0.03, -0.11, 0));         // fuller upper thigh
+    hp.add(at(rb(0.03, 0.27, 0.085, 0.012, M.dark), -0.09, -0.22, 0));    // rear thigh seam
     const kn = grp(hp, 0, -0.42, 0);
-    kn.add(cyl(0.062, 0.062, 0.095, M.joint));
-    kn.add(at(cyl(0.072, 0.045, 0.34, M.shell, 22), 0, -0.2, 0));         // tapered white shin
+    kn.add(cyl(0.062, 0.062, 0.1, M.joint));
+    const shin = cyl(0.09, 0.05, 0.35, M.shell, 24); shin.scale.set(0.9, 1, 1); kn.add(at(shin, 0.014, -0.2, 0));         // fuller tapered shin
+    kn.add(at(rb(0.028, 0.23, 0.07, 0.012, M.dark), 0.075, -0.2, 0));     // shin front seam
     const an = grp(kn, 0, -0.41, 0);
     an.add(cyl(0.046, 0.046, 0.07, M.joint));
-    an.add(at(rb(0.12, 0.07, 0.13, 0.03, M.dark), 0, -0.03, 0));          // ankle block
-    an.add(at(rb(0.27, 0.08, 0.14, 0.04, M.dark), 0.055, -0.06, 0));      // boot sole
-    an.add(at(ell(0.06, 0.05, 0.07, M.dark), 0.19, -0.04, 0));            // rounded toe
+    an.add(at(rb(0.1, 0.09, 0.12, 0.035, M.dark), -0.01, -0.02, 0));      // ankle / heel block
+    an.add(at(rb(0.22, 0.055, 0.125, 0.025, M.dark), 0.07, -0.062, 0));   // boot sole
+    an.add(at(ell(0.075, 0.05, 0.062, M.dark), 0.17, -0.04, 0));          // rounded toe
     legs[s] = { hp, kn, an };
   }
 
