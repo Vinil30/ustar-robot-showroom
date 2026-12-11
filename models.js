@@ -27,6 +27,7 @@ const cap = (r, l, m) => mesh(new THREE.CapsuleGeometry(r, l, seg(8, 4), seg(24,
 const sph = (r, m) => mesh(new THREE.SphereGeometry(r, seg(32, 10), seg(20, 6)), m);
 const tor = (r, t, m) => mesh(new THREE.TorusGeometry(r, t, seg(12, 6), seg(64, 20)), m);
 const act = (r, h, m) => { const c = cyl(r, r, h, m, 28); c.rotation.x = Math.PI / 2; return c; };   // joint disc, hinge axis z
+const ell = (sx, sy, sz, m) => { const o = sph(1, m); o.scale.set(sx, sy, sz); return o; };          // smooth ellipsoid shell
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -237,14 +238,14 @@ function brandA2(M, U) {
   g.fillText('AGIBOT', 200, 60);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.041), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-  mark.position.set(0.1392, 0.41, 0); mark.rotation.y = Math.PI / 2;
+  mark.position.set(0.149, 0.42, 0); mark.rotation.y = Math.PI / 2;
   U.chest.add(mark);
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.138, 0.37, -0.085),
-    new THREE.Vector3(0.145, 0.305, 0),
-    new THREE.Vector3(0.138, 0.37, 0.085),
+    new THREE.Vector3(0.147, 0.37, -0.09),
+    new THREE.Vector3(0.153, 0.31, 0),
+    new THREE.Vector3(0.147, 0.37, 0.09),
   ]);
-  U.chest.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0055, 8, false), M.glow));
+  U.chest.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.006, 8, false), M.glow));
 }
 
 // ---------- humanoid (AGIBOT A2 / X2) ----------
@@ -321,6 +322,116 @@ function buildHumanoid(M, o) {
         const k = s > 0 ? 'R' : 'L', g = legs[s];
         g.hp.rotation.set(0, 0, p['thZ' + k] ?? 0); g.kn.rotation.z = p['knZ' + k] ?? 0; g.an.rotation.z = p['anZ' + k] ?? 0;
         setArm(U.arms[s], p, s);
+      }
+      locomote(root, 0.55 * S * B.w.walk, 0.38 * B.w.walk, dt);
+    },
+  };
+}
+
+// ---------- photoreal humanoid (AGIBOT A2 Ultra) — geometry reshaped to follow the product photo ----------
+function buildA2(M, o) {
+  const S = o.scale ?? 1;
+  const root = new THREE.Group(), inner = grp(root); inner.scale.setScalar(S);
+  const hips = grp(inner, 0, 0.93, 0);
+  hips.add(at(rb(0.22, 0.15, 0.3, 0.06, M.dark), 0, 0, 0));
+  hips.add(at(rb(0.2, 0.05, 0.28, 0.02, M.shell), 0, 0.07, 0));
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {                   // ribbed waist actuators
+    const r = cyl(0.062, 0.062, 0.013, i % 2 ? M.joint : M.dark, 22); r.rotation.z = Math.PI / 2;
+    hips.add(at(r, 0, -0.015, s * 0.1 + (i - 2) * 0.016));
+  }
+  const spine = grp(hips, 0, 0.06, 0);
+  const chest = grp(spine);
+  chest.add(at(rb(0.2, 0.2, 0.3, 0.06, M.dark), -0.01, 0.1, 0));           // black lower torso
+  chest.add(at(rb(0.25, 0.34, 0.42, 0.11, M.shell), 0.02, 0.33, 0));       // broad white chest shield
+  chest.add(at(rb(0.19, 0.17, 0.32, 0.05, M.dark), -0.11, 0.34, 0));       // flatter backpack (rear)
+  chest.add(at(rb(0.17, 0.05, 0.34, 0.02, M.dark), 0, 0.49, 0));           // collar
+  brandA2(M, { chest });
+  const neck = grp(chest, 0, 0.47, 0);
+  for (let i = 0; i < 3; i++) neck.add(at(cyl(0.04, 0.04, 0.015, M.joint, 18), 0, 0.015 + i * 0.016, 0));
+  const head = grp(neck, 0, 0.11, 0);
+  head.add(at(rb(0.17, 0.23, 0.17, 0.08, M.dark), 0, 0.08, 0));           // dark rounded helmet (taller, narrower)
+  head.add(at(rb(0.04, 0.18, 0.145, 0.045, M.glass), 0.073, 0.085, 0));   // dark glass face
+  for (const s of [-1, 1]) head.add(at(rb(0.045, 0.13, 0.016, 0.006, M.glow), 0.03, 0.09, s * 0.086));  // blue side stripes
+  head.add(at(rb(0.05, 0.03, 0.09, 0.012, M.dark), 0.07, -0.02, 0));      // chin sensor
+
+  const arms = {};
+  for (const s of [-1, 1]) {
+    const sh = grp(chest, 0, 0.4, s * 0.215);
+    sh.add(sph(0.075, M.joint));
+    sh.add(at(ell(0.095, 0.1, 0.085, M.shell), 0, 0.02, s * 0.015));      // rounded pauldron
+    sh.add(at(rb(0.02, 0.1, 0.014, 0.005, M.glow), 0.065, 0.02, s * 0.078)); // blue shoulder strip
+    sh.add(at(cyl(0.052, 0.043, 0.26, M.shell, 20), 0, -0.16, 0));        // tapered white upper arm
+    const el = grp(sh, 0, -0.3, 0);
+    el.add(cyl(0.05, 0.05, 0.055, M.joint));
+    el.add(at(cyl(0.044, 0.033, 0.24, M.dark, 20), 0, -0.14, 0));         // tapered dark forearm
+    const hand = grp(el, 0, -0.275, 0);
+    hand.add(at(cyl(0.034, 0.03, 0.03, M.joint), 0, 0.01, 0));
+    hand.add(at(rb(0.07, 0.08, 0.035, 0.015, M.dark), 0, -0.045, 0));
+    for (let f = 0; f < 4; f++) hand.add(at(rb(0.013, 0.055, 0.016, 0.006, M.joint), -0.022 + f * 0.015, -0.105, 0));
+    hand.add(at(rb(0.015, 0.045, 0.016, 0.006, M.joint), 0.036, -0.055, -s * 0.012));
+    arms[s] = { sh, el, hand };
+  }
+
+  const legs = {};
+  for (const s of [-1, 1]) {
+    const hp = grp(hips, 0, -0.06, s * 0.11);
+    hp.add(sph(0.082, M.joint));
+    const disc = cyl(0.088, 0.088, 0.075, M.joint, 24); disc.rotation.x = Math.PI / 2; hp.add(at(disc, 0, 0, s * 0.04));
+    for (let i = 0; i < 4; i++) { const r = cyl(0.091, 0.091, 0.011, M.dark, 24); r.rotation.x = Math.PI / 2; hp.add(at(r, 0, 0, s * 0.04 + (i - 1.5) * 0.017)); }
+    hp.add(at(cyl(0.11, 0.072, 0.34, M.shell, 22), 0, -0.2, 0));          // teardrop white thigh
+    hp.add(at(rb(0.08, 0.3, 0.03, 0.01, M.shell), 0.07, -0.2, 0));        // thigh front plate
+    const kn = grp(hp, 0, -0.42, 0);
+    kn.add(cyl(0.062, 0.062, 0.095, M.joint));
+    kn.add(at(cyl(0.072, 0.045, 0.34, M.shell, 22), 0, -0.2, 0));         // tapered white shin
+    const an = grp(kn, 0, -0.41, 0);
+    an.add(cyl(0.046, 0.046, 0.07, M.joint));
+    an.add(at(rb(0.12, 0.07, 0.13, 0.03, M.dark), 0, -0.03, 0));          // ankle block
+    an.add(at(rb(0.27, 0.08, 0.14, 0.04, M.dark), 0.055, -0.06, 0));      // boot sole
+    an.add(at(ell(0.06, 0.05, 0.07, M.dark), 0.19, -0.04, 0));            // rounded toe
+    legs[s] = { hp, kn, an };
+  }
+
+  const ids = ['idle', 'walk', 'wave', 'bow', 'dance'];
+  const B = new Blender(ids, 'idle');
+  const pose = (id, t) => {
+    const p = { shXL: 0.12, shXR: -0.12, elZL: 0.15, elZR: 0.15 };
+    if (id === 'idle') { p.hy = 0.93 + 0.004 * Math.sin(t * 1.6); p.hipX = 0.02 * Math.sin(t * 0.5); p.spX = -p.hipX; }
+    if (id === 'walk') {
+      const w = t * 2 * Math.PI * 0.95, s = Math.sin(w), c = Math.cos(w);
+      p.thZL = 0.42 * s; p.thZR = -0.42 * s;
+      p.knZL = -0.75 * Math.max(0, c); p.knZR = -0.75 * Math.max(0, -c);
+      p.anZL = -(p.thZL + p.knZL) * 0.8; p.anZR = -(p.thZR + p.knZR) * 0.8;
+      p.shZL = -0.38 * s; p.shZR = 0.38 * s; p.elZL = 0.35; p.elZR = 0.35;
+      p.hy = 0.92 - 0.02 * Math.abs(c); p.spY = 0.08 * s; p.hipX = 0.04 * s;
+    }
+    if (id === 'wave') { p.shXR = -1.45; p.elXR = -1.15 + 0.38 * Math.sin(t * 8); p.elZR = 0.2; p.spX = 0.05; p.headZ = 0.12; p.headX = -0.1; }
+    if (id === 'bow') {
+      p.spZ = -0.55; p.headZ = -0.2; p.hy = 0.91; p.knZL = p.knZR = -0.12; p.thZL = p.thZR = 0.08;
+      p.shZL = p.shZR = 0.45; p.elZL = p.elZR = 0.9; p.shXL = 0.35; p.shXR = -0.35;
+    }
+    if (id === 'dance') {
+      const b = t * Math.PI * 2 * 1.05, s = Math.sin(b);
+      p.hy = 0.92 + 0.025 * Math.sin(2 * b); p.knZL = p.knZR = -0.22 - 0.2 * Math.max(0, Math.sin(2 * b));
+      p.thZL = p.thZR = 0.12; p.anZL = p.anZR = 0.1;
+      p.spY = 0.35 * s; p.hipX = 0.06 * s; p.headZ = 0.12 * Math.sin(2 * b);
+      p.shXL = 0.9 + 0.6 * s; p.shXR = -(0.9 - 0.6 * s); p.elZL = p.elZR = 1.2; p.shZL = 0.4; p.shZR = 0.4;
+    }
+    return p;
+  };
+  return {
+    root, height: 1.78 * S, actions: [['idle', 'Stand'], ['walk', 'Walk'], ['wave', 'Wave'], ['bow', 'Bow'], ['dance', 'Dance']],
+    setAction: id => B.set(id, 0),
+    update(dt, t, cam) {
+      B.step(dt);
+      const p = B.mix(id => pose(id, t));
+      hips.position.y = p.hy ?? 0.93; hips.rotation.x = p.hipX ?? 0;
+      spine.rotation.set(p.spX ?? 0, p.spY ?? 0, p.spZ ?? 0);
+      const look = clamp(lookYaw(root, cam), -0.7, 0.7) * (B.w.idle + B.w.wave);
+      head.rotation.set(p.headX ?? 0, look, p.headZ ?? 0);
+      for (const s of [-1, 1]) {
+        const k = s > 0 ? 'R' : 'L', g = legs[s];
+        g.hp.rotation.set(0, 0, p['thZ' + k] ?? 0); g.kn.rotation.z = p['knZ' + k] ?? 0; g.an.rotation.z = p['anZ' + k] ?? 0;
+        setArm(arms[s], p, s);
       }
       locomote(root, 0.55 * S * B.w.walk, 0.38 * B.w.walk, dt);
     },
@@ -502,11 +613,11 @@ function buildCleaner(M, o) {
   };
 }
 
-export const BUILDERS = { quadruped: buildQuadruped, humanoid: buildHumanoid, wheeled: buildWheeled, delivery: buildDelivery, cleaner: buildCleaner };
+export const BUILDERS = { quadruped: buildQuadruped, humanoid: buildHumanoid, a2: buildA2, wheeled: buildWheeled, delivery: buildDelivery, cleaner: buildCleaner };
 
 // Per-robot "photoreal" overrides (prototype): colours + material params matched to the real product photos.
 // The engine merges these onto the robot's model config, so only the listed robots change.
 export const PR = {
-  'agibot-a2-ultra': { pr: 'a2', body: 0xedeff2, dark: 0x202228, accent: 0x2f7bff, rough: 0.36, clear: 0.8, ccr: 0.33, env: 0.78, glowI: 2.8 },
+  'agibot-a2-ultra': { type: 'a2', body: 0xedeff2, dark: 0x202228, accent: 0x2f7bff, rough: 0.36, clear: 0.8, ccr: 0.33, env: 0.78, glowI: 2.8 },
   'agibot-d1-ultra': { pr: 'd1', body: 0xb9bdc2, dark: 0x7a7f85, accent: 0x2d3136, rough: 0.5, metal: 0.35, clear: 0.22, ccr: 0.4, env: 0.62, glowI: 0 },
 };

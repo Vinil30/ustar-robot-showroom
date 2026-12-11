@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js?v=7';
-import { BUILDERS, makeMaterials, PR } from './models.js?v=7';
+import { ROBOTS, REAL } from './data.js?v=8';
+import { BUILDERS, makeMaterials, PR } from './models.js?v=8';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -284,6 +284,7 @@ export function createEngine({ onSelect, onAct } = {}) {
   }
   resize();
   renderer.setAnimationLoop(frame);
+  if (location.search.includes('dbg')) Object.assign(window, { __cam: camera, __ctl: controls, __scn: scene });
 
   return {
     select, setAction, introduce, startAR, resetView,
