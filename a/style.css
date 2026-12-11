@@ -15,12 +15,12 @@ button, a, select { font: inherit; color: inherit; }
   padding: 16px 20px; background: linear-gradient(#0b0d11cc, transparent); }
 .brand { flex: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -.02em; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-#tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab { border: 1px solid var(--line); background: rgba(255, 255, 255, .04); border-radius: 999px; padding: 7px 14px;
-  cursor: pointer; font-weight: 500; font-size: 13px;
-  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); }
-.tab:hover { background: rgba(255, 255, 255, .1); }
-.tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+#tabs { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 999px; }
+.tab { border: 0; background: none; border-radius: 999px; padding: 7px 17px; cursor: pointer; font-weight: 500; font-size: 13px;
+  color: var(--muted); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.tab:hover { color: var(--text); }
+.tab.on { background: var(--accent); color: #fff; }
 #titlebar { position: fixed; top: 56px; left: 37px; z-index: 5; pointer-events: none; }
 .cat { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 #titlebar h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -47,11 +47,11 @@ button, a, select { font: inherit; color: inherit; }
 .ghost:hover { background: rgba(255, 255, 255, .1); }
 
 #strip { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 2px 16px; justify-content: safe center; pointer-events: auto; }
-.thumb { flex: none; width: 150px; text-align: left; border: 1px solid var(--line); background: rgba(18, 21, 27, .7);
-  backdrop-filter: blur(10px); border-radius: 12px; padding: 9px 13px; cursor: pointer;
+.thumb { flex: none; width: 156px; text-align: left; border: 1px solid var(--line); background: rgba(20, 23, 29, .8);
+  backdrop-filter: blur(10px); border-radius: 12px; padding: 10px 14px; cursor: pointer;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.thumb:hover { background: rgba(255, 255, 255, .06); transform: translateY(-2px); }
-.thumb.on { border-color: var(--accent); background: rgba(31, 139, 255, .1); }
+.thumb:hover { background: rgba(255, 255, 255, .07); border-color: var(--line-hi); transform: translateY(-2px); }
+.thumb.on { border-color: var(--accent); background: rgba(31, 139, 255, .14); }
 .thumb b { display: block; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thumb span { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -89,9 +89,9 @@ dt { color: var(--muted); } dd { margin: 0; }
 
 @media (max-width: 760px) {
   #top { gap: 10px 12px; padding: 12px 14px; flex-wrap: wrap; }
-  #tabs { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  #tabs { position: static; transform: none; order: 3; margin: 4px auto 0; max-width: 100%; overflow-x: auto; }
   #specsToggle { order: 2; }
-  #titlebar { top: 92px; left: 31px; } #titlebar h1 { font-size: 16px; }
+  #titlebar { top: 122px; left: 31px; } #titlebar h1 { font-size: 16px; }
   .tab { padding: 6px 12px; font-size: 12.5px; }
   #hint { display: none; }
   #panel { width: 100%; }
