@@ -503,8 +503,8 @@ export const ROBOTS = [
 // Sources: AGIBOT store / Generation Robots / RobotShop datasheets (D1 family, A2/X2/G2),
 //   Pudu (BellaBot Pro 570x550x1290 mm). Values marked ~ are estimated between known models.
 export const REAL = {
- "agibot-d1-maxpro":  { l: 1.23,  w: 0.53, h: 0.73 },   // 1230 x 530 x 730 mm
- "agibot-d1-max":     { l: 1.00,  w: 0.50, h: 0.60 },   // ~ 40 kg wheel-leg, between Edu and MaxPro
+ "agibot-d1-maxpro":   { l: 1.23,  w: 0.53, h: 0.87 },   // 1230 x 530 x 730 mm body; 0.87 m to the antenna tips (measured on the side photo)
+ "agibot-d1-max":      { h: 0.68 },                       // wheel-leg MaxPro body, ~1.0 m long (estimate); fit by height so the wheels keep their shape
  "agibot-d1-ultra":   { l: 0.63,  w: 0.36, h: 0.42 },   // 630 x 360 x 420 mm
  "agibot-d1-edu":     { l: 0.635, w: 0.36, h: 0.42 },   // 635 x 360 x 420 mm
  "agibot-d1-edu-pro": { l: 0.635, w: 0.36, h: 0.58 },   // Edu body + top lidar/kit tower
@@ -513,8 +513,8 @@ export const REAL = {
  "agibot-a2-lite":    { h: 1.69 },                       // 169 cm
  "agibot-x2":         { h: 1.31 },                       // 131 cm
  "agibot-x2-ultra":   { h: 1.31 },                       // 131 cm
- "agibot-a2-w":       { h: 1.70 },                       // ~ wheeled dual-arm, 0-2 m working height
+ "agibot-a2-w":       { h: 1.63 },                       // 770 x 620 x 1630 mm (AGIBOT spec, sold now as G1 MAX); fit by height, arms reach past the base
  "agibot-g2":         { h: 1.75 },                       // adjustable 122.5-179.5 cm, stand tall
- "bellabot-pro":      { l: 0.52, w: 0.55, h: 1.29 },     // 565 x 537 x 1290 mm
- "agibot-c5":         { l: 0.78, w: 0.62, h: 1.10 }      // ~ large floor scrubber (550 mm scrub width)
+ "bellabot-pro":       { l: 0.57, w: 0.55, h: 1.29 },     // 570 x 550 x 1290 mm (Pudu spec, BellaBot Pro)
+ "agibot-c5":          { h: 1.10 },                       // 1.10 m to the e-stop; body ~0.60 x 0.62 m measured (0.78 m includes the side brushes); fit by height
 };

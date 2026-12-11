@@ -1,4 +1,4 @@
-import { createEngine, ROBOTS, REAL, fmt } from '../engine.js?v=11';
+import { createEngine, ROBOTS, REAL, fmt } from '../engine.js?v=12';
 const $ = id => document.getElementById(id);
 const cm = m => Math.round(m * 100);
 const GROUPS = { quadruped: 'Robot dogs', humanoid: 'Humanoids', wheeled: 'Service robots', delivery: 'Service robots', cleaner: 'Service robots' };
