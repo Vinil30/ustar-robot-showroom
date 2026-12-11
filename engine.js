@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ROBOTS, REAL } from './data.js';
-import { BUILDERS, makeMaterials, setLOD } from './models.js';
+import { BUILDERS, makeMaterials } from './models.js';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -176,33 +176,18 @@ export function createEngine({ onSelect, onAct } = {}) {
     const t = $('toast'); t.innerHTML = html; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
   }
-  // iPhone / iPad use Apple's AR Quick Look — build a USDZ (at real-world metre scale) on the fly.
+  // iPhone / iPad: open Apple AR Quick Look with the prebuilt, real-scale USDZ in /ar/.
+  // Synchronous click inside the tap gesture — AR Quick Look ignores blob URLs and needs a real .usdz file.
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let usdzURL = null;
-  async function startARiOS() {
+  function startARiOS() {
     if (!cur) return;
-    toast('Preparing “See it in your room”…', 15000);
-    try {
-      const { USDZExporter } = await import('three/addons/exporters/USDZExporter.js');
-      setLOD(0.25);                                 // low-poly build just for the AR file
-      const lo = BUILDERS[cur.model.type](makeMaterials(cur.model), cur.model);
-      setLOD(1);
-      fitReal(lo, cur);                             // real-world metre scale, standing pose
-      const stage = new THREE.Group(); stage.add(lo.root); stage.updateMatrixWorld(true);
-      const exporter = new USDZExporter();
-      const bin = await (exporter.parseAsync ? exporter.parseAsync(stage) : exporter.parse(stage));
-      lo.root.traverse(o => o.geometry?.dispose());
-      if (usdzURL) URL.revokeObjectURL(usdzURL);
-      usdzURL = URL.createObjectURL(new Blob([bin], { type: 'model/vnd.usdz+zip' }));
-      const a = document.createElement('a');
-      a.rel = 'ar'; a.href = usdzURL; a.style.display = 'none';
-      a.appendChild(document.createElement('img'));
-      document.body.append(a); a.click();
-      const name = cur.name.replace('AGIBOT ', '');
-      toast(`If it didn’t open, <button id="arqlTap" style="margin-top:8px;background:#1f8bff;color:#fff;border:0;border-radius:8px;padding:9px 13px;font:inherit;font-weight:700;cursor:pointer">Tap to place ${name} in your room ›</button>`, 22000);
-      const tap = $('arqlTap'); if (tap) tap.onclick = () => a.click();
-      setTimeout(() => a.remove(), 30000);
-    } catch (e) { toast('Could not build the AR model: ' + (e.message || e)); }
+    const a = document.createElement('a');
+    a.rel = 'ar';
+    a.href = new URL('../ar/' + cur.id + '.usdz', location.href).href;
+    const img = document.createElement('img'); img.alt = cur.name; a.append(img);
+    a.style.display = 'none'; document.body.append(a);
+    a.click();
+    setTimeout(() => a.remove(), 4000);
   }
 
   async function startAR() {
