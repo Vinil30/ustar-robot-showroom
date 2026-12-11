@@ -1,4 +1,4 @@
-import { createEngine, ROBOTS, REAL, fmt } from '../engine.js?v=13';
+import { createEngine, ROBOTS, REAL, fmt } from '../engine.js?v=14';
 const $ = id => document.getElementById(id);
 const cm = m => Math.round(m * 100);
 const GROUPS = { quadruped: 'Robot dogs', humanoid: 'Humanoids', wheeled: 'Service robots', delivery: 'Service robots', cleaner: 'Service robots' };
@@ -55,6 +55,17 @@ $('recenter').onclick = () => eng.resetView();
 $('specsToggle').onclick = () => { $('panel').hidden = !$('panel').hidden; };
 $('panelClose').onclick = () => { $('panel').hidden = true; };
 
-const applyView = () => { const m = innerWidth < 760; eng.setZoom(m ? 1.35 : 1); eng.setInset(0, m ? 58 : 68); };
-applyView(); addEventListener('resize', applyView);
+// Frame the robot in the free space between the header and the bottom controls, measured live (Safari's toolbars and
+// wrapped buttons change both), and step the camera back when that space is short.
+let lastView = '';
+const applyView = () => {
+  const h = innerHeight, m = innerWidth < 760;
+  const topB = $('top').getBoundingClientRect().bottom, botT = $('titlebar').getBoundingClientRect().top;
+  const frac = Math.max(0.25, (botT - topB) / h);
+  const zoom = +Math.max(m ? 1.35 : 1, 0.6 / frac).toFixed(2), inset = Math.round((h - topB - botT) / 2);
+  const key = zoom + '|' + inset; if (key === lastView) return; lastView = key;
+  eng.setZoom(zoom); eng.setInset(0, inset);
+};
+addEventListener('resize', applyView);
+const ro = new ResizeObserver(() => applyView()); ro.observe($('top')); ro.observe($('bottom'));
 eng.select(location.hash.slice(1) || 'agibot-d1-ultra');

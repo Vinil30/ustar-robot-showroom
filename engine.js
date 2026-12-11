@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js?v=13';
-import { BUILDERS, makeMaterials, PR } from './models.js?v=13';
+import { ROBOTS, REAL } from './data.js?v=14';
+import { BUILDERS, makeMaterials, PR } from './models.js?v=14';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -81,16 +81,22 @@ export function createEngine({ onSelect, onAct } = {}) {
   const camGoal = { target: new THREE.Vector3(), dist: 3 };
   let zoom = 1;                                    // layouts zoom out on narrow screens to leave room for chrome
   const _box = new THREE.Box3(), _sz = new THREE.Vector3();
+  function visibleBox(root) {                    // bounds of what is shown (hidden props such as the carried tote don't count)
+    _box.makeEmpty();
+    root.traverseVisible(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); _box.union(_bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
+    return _box;
+  }
+  const _bb = new THREE.Box3();
   function fitReal(bot, r) {
     const real = REAL[r.id]; if (!real) return;
     bot.root.scale.set(1, 1, 1);
     bot.update(0.1, 0, camera.position); bot.update(0.1, 0, camera.position);
-    bot.root.updateMatrixWorld(true); _box.setFromObject(bot.root); _box.getSize(_sz);
+    bot.root.updateMatrixWorld(true); visibleBox(bot.root); _box.getSize(_sz);
     if (!(_sz.x && _sz.y && _sz.z)) return;
     if (real.l && real.w) bot.root.scale.set(real.l / _sz.x, real.h / _sz.y, real.w / _sz.z);
     else bot.root.scale.setScalar(real.h / _sz.y);
     bot.height = real.h;
-    bot.root.updateMatrixWorld(true); _box.setFromObject(bot.root);
+    bot.root.updateMatrixWorld(true); visibleBox(bot.root);
     bot.ground = -_box.min.y; bot.root.position.y = bot.ground;
     bot.size = _box.getSize(new THREE.Vector3());
   }

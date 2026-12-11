@@ -93,14 +93,27 @@ dt { color: var(--muted); } dd { margin: 0; }
 body.photo-mode #c { visibility: hidden; }
 body.photo-mode #hint, body.photo-mode #actions, body.photo-mode #intro, body.photo-mode #recenter { display: none; }
 
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.tab, #actions button, .ar, .ghost, .chip { white-space: nowrap; }
+
+/* Phones: compact chrome so the robot keeps the middle of the screen (Safari's toolbars leave less height than Android). */
 @media (max-width: 760px) {
-  #photoView { padding: 118px 16px 196px; }
-  #top { gap: 10px 12px; padding: 12px 14px; flex-wrap: wrap; }
-  #tabs { position: static; transform: none; order: 3; margin: 4px auto 0; max-width: 100%; overflow-x: auto; }
-  #specsToggle { order: 2; }
-  #titlebar h1 { font-size: 17px; }
-  .tab { padding: 6px 12px; font-size: 12.5px; }
+  #photoView { padding: 104px 16px 196px; }
+  #top { gap: 8px 12px; padding: 10px 12px 4px; flex-wrap: wrap; }
+  #tabs { position: static; transform: none; order: 3; margin: 0 auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  #tabs::-webkit-scrollbar, #actions::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 6px 13px; font-size: 12.5px; line-height: 1.4; }
+  #top .topright { order: 2; } #top .chip { padding: 6px 14px; }
+  #bottom { gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b0d11 34%); }
+  #titlebar { margin: 0; line-height: 1.3; }
+  .cat { font-size: 9.5px; }
+  #titlebar h1 { font-size: 16px; }
+  #dock { gap: 7px; max-width: 100%; }
+  #actions { flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; max-width: 100%; padding: 1px 12px; scrollbar-width: none; }
+  #actions button { flex: none; padding: 6px 13px; font-size: 13px; line-height: 1.4; }
+  .ar, #dock .ghost { padding: 9px 13px; font-size: 13.5px; line-height: 1.3; }
   #hint { display: none; }
   #panel { width: 100%; }
-  .thumb { width: 134px; }
+  #strip { padding: 2px 12px; }
+  .thumb { width: 126px; padding: 7px 12px; }
 }

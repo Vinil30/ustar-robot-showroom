@@ -730,7 +730,7 @@ function buildA2(M, o) {
   const ids = ['idle', 'walk', 'wave', 'bow', 'dance'];
   const B = new Blender(ids, 'idle');
   const pose = (id, t) => {
-    const p = { shXL: 0.12, shXR: -0.12, elZL: 0.15, elZR: 0.15 };
+    const p = { hy: H0, shXL: 0.12, shXR: -0.12, elZL: 0.15, elZR: 0.15 };   // every pose carries hip height, so blends never sink it
     if (id === 'idle') { p.hy = H0 + 0.004 * Math.sin(t * 1.6); p.hipX = 0.02 * Math.sin(t * 0.5); p.spX = -p.hipX; }
     if (id === 'walk') {
       const w = t * 2 * Math.PI * 0.95, s = Math.sin(w), c = Math.cos(w);
@@ -957,7 +957,7 @@ function buildX2(M, o) {
   const ids = ['idle', 'walk', 'wave', 'bow', 'dance'];
   const B = new Blender(ids, 'idle');
   const pose = (id, t) => {
-    const p = { shXL: 0.1, shXR: -0.1, elZL: 0.2, elZR: 0.2 };
+    const p = { hy: H0, shXL: 0.1, shXR: -0.1, elZL: 0.2, elZR: 0.2 };
     if (id === 'idle') { p.hy = H0 + 0.003 * Math.sin(t * 1.6); p.hipX = 0.02 * Math.sin(t * 0.5); p.spX = -p.hipX; }
     if (id === 'walk') {
       const w = t * 2 * PI * 1.1, s = Math.sin(w), c = Math.cos(w);
