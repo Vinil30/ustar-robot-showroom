@@ -51,6 +51,7 @@ function onAct(aid) {
 
 $('arBtn').onclick = () => eng.startAR();
 $('intro').onclick = () => eng.introduce();
+$('recenter').onclick = () => eng.resetView();
 $('specsToggle').onclick = () => { $('panel').hidden = !$('panel').hidden; };
 $('panelClose').onclick = () => { $('panel').hidden = true; };
 

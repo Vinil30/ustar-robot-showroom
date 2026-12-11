@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ROBOTS, REAL } from './data.js';
-import { BUILDERS, makeMaterials } from './models.js';
+import { BUILDERS, makeMaterials, setLOD } from './models.js';
 
 const $ = id => document.getElementById(id);
 export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
@@ -34,6 +34,10 @@ export function createEngine({ onSelect, onAct } = {}) {
   controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.8; controls.maxDistance = 9;
   controls.enablePan = false;
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.9;   // gentle idle spin, paused while the user interacts
+  let spinResume;
+  controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(spinResume); });
+  controls.addEventListener('end', () => { clearTimeout(spinResume); spinResume = setTimeout(() => { controls.autoRotate = true; }, 4000); });
 
   const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), new THREE.MeshStandardMaterial({ color: 0x101217, roughness: .75, metalness: 0, envMapIntensity: .12 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -127,6 +131,15 @@ export function createEngine({ onSelect, onAct } = {}) {
     onAct?.(aid);
   }
 
+  const _look = new THREE.Vector3();
+  function resetView() {
+    if (!bot) return;
+    _look.copy(bot.root.position).add(camGoal.target);
+    controls.target.copy(_look);
+    camera.position.copy(new THREE.Vector3(1, 0.42, 1.05).normalize().multiplyScalar(camGoal.dist)).add(_look);
+    clearTimeout(spinResume); controls.autoRotate = false; spinResume = setTimeout(() => (controls.autoRotate = true), 4000);
+  }
+
   function pickVoice() {
     const v = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
     return v.find(x => /Natural/.test(x.name) && /Guy|Andrew|Christopher/.test(x.name)) || v.find(x => /Natural/.test(x.name)) ||
@@ -163,7 +176,37 @@ export function createEngine({ onSelect, onAct } = {}) {
     const t = $('toast'); t.innerHTML = html; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
   }
+  // iPhone / iPad use Apple's AR Quick Look — build a USDZ (at real-world metre scale) on the fly.
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let usdzURL = null;
+  async function startARiOS() {
+    if (!cur) return;
+    toast('Preparing “See it in your room”…', 15000);
+    try {
+      const { USDZExporter } = await import('three/addons/exporters/USDZExporter.js');
+      setLOD(0.25);                                 // low-poly build just for the AR file
+      const lo = BUILDERS[cur.model.type](makeMaterials(cur.model), cur.model);
+      setLOD(1);
+      fitReal(lo, cur);                             // real-world metre scale, standing pose
+      const stage = new THREE.Group(); stage.add(lo.root); stage.updateMatrixWorld(true);
+      const exporter = new USDZExporter();
+      const bin = await (exporter.parseAsync ? exporter.parseAsync(stage) : exporter.parse(stage));
+      lo.root.traverse(o => o.geometry?.dispose());
+      if (usdzURL) URL.revokeObjectURL(usdzURL);
+      usdzURL = URL.createObjectURL(new Blob([bin], { type: 'model/vnd.usdz+zip' }));
+      const a = document.createElement('a');
+      a.rel = 'ar'; a.href = usdzURL; a.style.display = 'none';
+      a.appendChild(document.createElement('img'));
+      document.body.append(a); a.click();
+      const name = cur.name.replace('AGIBOT ', '');
+      toast(`If it didn’t open, <button id="arqlTap" style="margin-top:8px;background:#1f8bff;color:#fff;border:0;border-radius:8px;padding:9px 13px;font:inherit;font-weight:700;cursor:pointer">Tap to place ${name} in your room ›</button>`, 22000);
+      const tap = $('arqlTap'); if (tap) tap.onclick = () => a.click();
+      setTimeout(() => a.remove(), 30000);
+    } catch (e) { toast('Could not build the AR model: ' + (e.message || e)); }
+  }
+
   async function startAR() {
+    if (isIOS) return startARiOS();
     const ok = navigator.xr && await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
     if (!ok) {
       toast(window.isSecureContext
@@ -253,7 +296,7 @@ export function createEngine({ onSelect, onAct } = {}) {
   renderer.setAnimationLoop(frame);
 
   return {
-    select, setAction, introduce, startAR,
+    select, setAction, introduce, startAR, resetView,
     setInset: (x, y) => { insetX = x; insetY = y; resize(); },
     setZoom: z => { zoom = z; if (camGoal.base) { camGoal.dist = camGoal.base * zoom; camGoal.reframe = 1; } },
   };

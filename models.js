@@ -16,12 +16,16 @@ export function makeMaterials(m) {
   };
 }
 
+let LOD = 1;                          // 1 = full detail on screen; the AR export lowers it to keep the USDZ small
+export const setLOD = x => { LOD = x; };
+const seg = (n, min) => Math.max(min, Math.round(n * LOD));
+
 function mesh(g, m) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }
-const rb = (w, h, d, r, m) => mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(r, Math.min(w, h, d) / 2 - 1e-4)), m);
-const cyl = (rt, rbm, h, m, s = 40) => mesh(new THREE.CylinderGeometry(rt, rbm, h, s), m);
-const cap = (r, l, m) => mesh(new THREE.CapsuleGeometry(r, l, 8, 24), m);
-const sph = (r, m) => mesh(new THREE.SphereGeometry(r, 32, 20), m);
-const tor = (r, t, m) => mesh(new THREE.TorusGeometry(r, t, 12, 64), m);
+const rb = (w, h, d, r, m) => mesh(new RoundedBoxGeometry(w, h, d, seg(5, 1), Math.min(r, Math.min(w, h, d) / 2 - 1e-4)), m);
+const cyl = (rt, rbm, h, m, s = 40) => mesh(new THREE.CylinderGeometry(rt, rbm, h, seg(s, 8)), m);
+const cap = (r, l, m) => mesh(new THREE.CapsuleGeometry(r, l, seg(8, 4), seg(24, 8)), m);
+const sph = (r, m) => mesh(new THREE.SphereGeometry(r, seg(32, 10), seg(20, 6)), m);
+const tor = (r, t, m) => mesh(new THREE.TorusGeometry(r, t, seg(12, 6), seg(64, 20)), m);
 const act = (r, h, m) => { const c = cyl(r, r, h, m, 28); c.rotation.x = Math.PI / 2; return c; };   // joint disc, hinge axis z
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent?.add(g); return g; };
