@@ -69,7 +69,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 14672872,
-   "accent": 13215850,
+   "accent": 2067455,
    "wheels": true,
    "scale": 1.15
   }
@@ -101,7 +101,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15330543,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -132,7 +132,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15987696,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -169,7 +169,7 @@ export const ROBOTS = [
   "model": {
    "type": "quadruped",
    "body": 15987696,
-   "accent": 13215850,
+   "accent": 2067455,
    "kit": true
   }
  },
@@ -202,7 +202,7 @@ export const ROBOTS = [
    "type": "quadruped",
    "body": 3027512,
    "dark": 1382171,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -240,7 +240,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 1,
    "body": 10988718,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -274,7 +274,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 1,
    "body": 12896721,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -309,7 +309,7 @@ export const ROBOTS = [
    "type": "humanoid",
    "scale": 0.74,
    "body": 15856372,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -385,7 +385,7 @@ export const ROBOTS = [
   "model": {
    "type": "wheeled",
    "body": 15659251,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -420,7 +420,7 @@ export const ROBOTS = [
    "type": "wheeled",
    "body": 14672872,
    "dark": 2303790,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -455,7 +455,7 @@ export const ROBOTS = [
   "model": {
    "type": "delivery",
    "body": 16250869,
-   "accent": 13215850
+   "accent": 2067455
   }
  },
  {
@@ -491,7 +491,7 @@ export const ROBOTS = [
   "model": {
    "type": "cleaner",
    "body": 15527664,
-   "accent": 13215850
+   "accent": 2067455
   }
  }
 ];

@@ -124,7 +124,7 @@ function select(id) {
   (inAR ? anchor : scene).add(bot.root);
   bot.root.visible = !inAR || placed;
   $('arPick').value = id;
-  ringMat.color.set(r.model.accent ?? 0xc9a86a).multiplyScalar(ringBoost);
+  ringMat.color.set(r.model.accent ?? 0x1f8bff).multiplyScalar(ringBoost);
 
   document.querySelectorAll('.item').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   $('cat').textContent = r.category;

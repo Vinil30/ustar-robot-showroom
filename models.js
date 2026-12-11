@@ -12,7 +12,7 @@ export function makeMaterials(m) {
     rubber: new THREE.MeshStandardMaterial({ color: 0x101113, roughness: .95 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x05070b, roughness: .07, metalness: .4, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }),
     white: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: .6 }),
-    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0xc9a86a, emissive: m.accent ?? 0xc9a86a, emissiveIntensity: 2.4, toneMapped: false }),
+    glow: new THREE.MeshStandardMaterial({ color: m.accent ?? 0x1f8bff, emissive: m.accent ?? 0x1f8bff, emissiveIntensity: 2.4, toneMapped: false }),
   };
 }
 
