@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ustar Robots — Photoreal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="photoView" hidden><img id="photoImg" alt="" loading="lazy"></div>
+
+<header id="top">
+  <div class="brand"><span class="dot"></span>Ustar Robots</div>
+  <nav id="tabs" aria-label="Categories"></nav>
+  <div class="topright">
+    <button id="viewToggle" class="chip" hidden>Photo</button>
+    <button id="specsToggle" class="chip">Specs</button>
+  </div>
+</header>
+
+<div id="hint">Drag to rotate · scroll to zoom</div>
+
+<aside id="panel" hidden>
+  <button id="panelClose" class="x" aria-label="Close">✕</button>
+  <div class="phead">Specifications</div>
+  <p id="summary"></p>
+  <dl id="specs"></dl>
+  <div class="price"><div><span>Buy</span><b id="buy"></b></div><div><span>Lease</span><b id="lease"></b></div></div>
+  <a id="link" class="ghost" target="_blank" rel="noopener">Product page ↗</a>
+</aside>
+
+<div id="bottom">
+  <div id="titlebar"><div class="cat" id="cat"></div><h1 id="name"></h1></div>
+  <div id="dock">
+    <div id="actions"></div>
+    <button id="arBtn" class="ar">See it in your room</button>
+    <button id="intro" class="ghost">Intro</button>
+    <button id="recenter" class="ghost">Recenter</button>
+  </div>
+  <nav id="strip" aria-label="Robots"></nav>
+</div>
+
+<div id="arUI" hidden>
+  <div class="arPanel arTop"><select id="arPick" aria-label="Robot"></select><button id="arExit">Exit</button></div>
+  <div id="arHint"></div>
+  <div class="arPanel arBottom">
+    <div id="arActions"></div>
+    <div class="row"><button id="arMove" class="ghost">Move robot</button><button id="arIntro" class="ghost">Introduce</button></div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script type="module" src="app.js?v=6"></script>
+</body>
+</html>
