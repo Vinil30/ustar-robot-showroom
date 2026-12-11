@@ -21,7 +21,7 @@ button, a, select { font: inherit; color: inherit; }
   color: var(--muted); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .tab:hover { color: var(--text); }
 .tab.on { background: var(--accent); color: #fff; }
-#titlebar { position: fixed; top: 56px; left: 37px; z-index: 5; pointer-events: none; }
+#titlebar { position: fixed; top: 46px; left: 37px; z-index: 5; pointer-events: none; }
 .cat { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 #titlebar h1 { margin: 1px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip { margin-left: auto; flex: none; border: 1px solid var(--line-hi); background: rgba(255, 255, 255, .06);
