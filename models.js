@@ -71,12 +71,21 @@ function buildQuadruped(M, o) {
   for (const z of [-1, 1]) body.add(at(rb(0.24, 0.012, 0.006, 0.0029, M.glow), -0.03, 0.012, z * 0.121));
   body.add(at(rb(0.07, 0.10, 0.19, 0.03, M.dark), -0.30, 0, 0));                 // rear bumper
   for (const z of [-0.05, 0.05]) body.add(at(rb(0.012, 0.025, 0.03, 0.005, M.glow), -0.337, 0.02, z)); // tail lights
+  body.add(at(rb(0.46, 0.012, 0.21, 0.005, M.dark), 0, 0.096, 0));                // top panel seam
+  for (const z of [-0.123, 0.123]) body.add(at(rb(0.3, 0.06, 0.008, 0.003, M.dark), -0.01, -0.005, z)); // side vents
+  if (!o.kit) {
+    body.add(at(rb(0.17, 0.045, 0.14, 0.018, M.dark), 0.02, 0.088, 0));           // sensor module
+    body.add(at(cyl(0.032, 0.036, 0.03, M.joint), 0.08, 0.125, 0));               // lidar mount
+    body.add(at(cyl(0.028, 0.028, 0.012, M.glow), 0.08, 0.144, 0));               // lidar ring
+  }
 
   const head = grp(body, 0.31, 0.01, 0);
   head.add(rb(0.11, 0.115, 0.205, 0.04, M.dark));
   head.add(at(rb(0.02, 0.075, 0.16, 0.009, M.glass), 0.05, 0, 0));
   for (const z of [-0.04, 0.04]) head.add(at(rb(0.008, 0.016, 0.03, 0.0035, M.glow), 0.061, 0.014, z));
   const lens = cyl(0.016, 0.016, 0.01, M.glass); lens.rotation.z = Math.PI / 2; head.add(at(lens, 0.061, -0.022, 0));
+  head.add(at(rb(0.028, 0.05, 0.17, 0.012, M.dark), 0.056, 0.038, 0));            // sensor brow
+  for (const z of [-0.05, 0.05]) { const c = cyl(0.013, 0.013, 0.012, M.glass); c.rotation.z = Math.PI / 2; head.add(at(c, 0.064, 0.038, z)); } // cameras
 
   if (o.kit) {                                                                    // top-mount kit with lidar
     body.add(at(rb(0.28, 0.06, 0.16, 0.015, M.dark), -0.03, 0.11, 0));
@@ -92,11 +101,15 @@ function buildQuadruped(M, o) {
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
     const hip = grp(body, sx * 0.21, -0.02, sz * 0.125);
     const m = cyl(0.046, 0.046, 0.075, M.joint); m.rotation.x = Math.PI / 2; hip.add(m);
+    hip.add(at(rb(0.085, 0.11, 0.072, 0.03, M.shell), 0, 0.005, sz * 0.02));         // hip actuator housing
     const thigh = grp(hip, 0, 0, sz * 0.055);
     thigh.add(at(rb(0.065, L + 0.03, 0.045, 0.022, M.shell), 0, -L / 2 + 0.01, 0));
+    thigh.add(at(rb(0.02, L - 0.03, 0.048, 0.006, M.dark), 0.03, -L / 2 + 0.01, 0)); // thigh seam
     const km = cyl(0.03, 0.03, 0.052, M.joint); km.rotation.x = Math.PI / 2; thigh.add(at(km, 0, -L, 0));
+    thigh.add(at(rb(0.055, 0.055, 0.056, 0.02, M.shell), 0, -L, 0));                 // knee housing
     const calf = grp(thigh, 0, -L, 0);
     calf.add(at(cap(0.017, L - 0.04, M.dark), 0, -L / 2, 0));
+    calf.add(at(rb(0.022, L - 0.06, 0.028, 0.008, M.dark), 0.018, -L / 2, 0));       // shin guard
     if (o.wheels) {
       const w = cyl(footR, footR, 0.04, M.rubber); w.rotation.x = Math.PI / 2;
       const hub = cyl(0.03, 0.03, 0.044, M.metal); hub.rotation.x = Math.PI / 2;
@@ -368,6 +381,8 @@ function buildDelivery(M, o) {
   const ring = tor(0.287, 0.006, M.glow); ring.rotation.x = Math.PI / 2; root.add(at(ring, 0, 0.072, 0));
   root.add(at(cyl(0.24, 0.27, 0.1, M.shell, 64), 0, 0.29, 0));
   root.add(at(rb(0.09, 0.82, 0.34, 0.04, M.shell), -0.2, 0.72, 0));                   // back spine
+  root.add(at(cyl(0.3, 0.315, 0.05, M.dark, 64), 0, 0.02, 0));                        // base skirt
+  root.add(at(cyl(0.25, 0.25, 0.03, M.dark, 64), 0.02, 0.2, 0));                      // tray collar
   const trays = [];
   for (const y of [0.42, 0.66, 0.9]) {
     root.add(at(cyl(0.24, 0.24, 0.022, M.dark, 64), 0.02, y, 0));
@@ -433,6 +448,10 @@ function buildCleaner(M, o) {
   root.add(at(cyl(0.055, 0.055, 0.012, M.glow), 0.15, 0.782, 0));
   root.add(at(rb(0.05, 0.05, 0.42, 0.02, M.rubber), -0.35, 0.04, 0));                 // squeegee
   for (const z of [-0.14, 0.14]) { const c = cyl(0.03, 0.03, 0.03, M.glass); c.rotation.z = Math.PI / 2; root.add(at(c, 0.31, 0.32, z)); }
+  root.add(at(rb(0.66, 0.05, 0.6, 0.02, M.dark), 0, 0.04, 0));                        // base skirt
+  for (const z of [-0.261, 0.261]) root.add(at(rb(0.5, 0.42, 0.006, 0.003, M.dark), -0.01, 0.43, z)); // side panels
+  root.add(at(cyl(0.05, 0.055, 0.045, M.joint), -0.12, 0.73, 0));                     // top lidar
+  root.add(at(cyl(0.044, 0.044, 0.014, M.glow), -0.12, 0.757, 0));
   const brushes = [];
   for (const s of [-1, 1]) {
     const b = grp(root, 0.29, 0.02, s * 0.24);
