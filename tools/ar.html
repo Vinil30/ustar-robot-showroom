@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build iPhone AR files</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>body { margin: 24px; font: 14px/1.6 system-ui, sans-serif; background: #0b0d11; color: #edf0f4; } button { padding: 10px 16px; font: inherit; cursor: pointer; } pre { color: #8a92a0; }</style>
+</head>
+<body>
+<p>Builds the real-size, animated USDZ file of every robot for iPhone AR Quick Look and downloads them as <b>ar.zip</b>. Unzip it into <code>ar/</code> after changing a model.</p>
+<button id="go">Build AR files</button>
+<pre id="log"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
+import { unzipSync, zipSync, strToU8, strFromU8 } from 'three/addons/libs/fflate.module.js';
+import { ROBOTS, REAL } from '../data.js';
+import { BUILDERS, makeMaterials, setLOD } from '../models.js';
+
+const FPS = 24, SKIP = new Set(['walk', 'drive', 'clean']);
+const HOLD = { idle: 2.5, wave: 4, sit: 4, dance: 5, bow: 3.5, pick: 6, height: 5.7, deliver: 4, spot: 5 };
+const cam = new THREE.Vector3(2.4, 1.3, 0.5);
+const log = t => { document.getElementById('log').textContent += t + '\n'; };
+
+function visibleBox(root) {
+  const box = new THREE.Box3(), b = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverseVisible(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
+  return box;
+}
+function exportable(root) {                       // Quick Look only reads standard materials: screens glow, decals keep alpha
+  root.traverse(o => {
+    const m = o.material; if (!(o.isMesh && m?.isMeshBasicMaterial)) return;
+    const s = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+    if (m.map && m.transparent) { s.map = m.map; s.transparent = true; }
+    else if (m.map) { s.map = s.emissiveMap = m.map; s.emissive.set(0xffffff); s.color.set(0); }
+    else { s.color.set(0); s.emissive.copy(m.color); }
+    o.material = s;
+  });
+}
+const mat4 = e => '( ' + [0, 4, 8, 12].map(k => '(' + [0, 1, 2, 3].map(j => +e[k + j].toFixed(5)).join(', ') + ')').join(', ') + ' )';
+
+// One robot: fit to real size, play every in-place action, then write the joints as USD time samples.
+async function build(r) {
+  const m = r.model, real = REAL[r.id];
+  setLOD(0.25); const bot = BUILDERS[m.type](makeMaterials(m), m); setLOD(1);
+  bot.update(0.1, 0, cam); bot.update(0.1, 0, cam);
+  const sz = visibleBox(bot.root).getSize(new THREE.Vector3());
+  if (real.l && real.w) bot.root.scale.set(real.l / sz.x, real.h / sz.y, real.w / sz.z); else bot.root.scale.setScalar(real.h / sz.y);
+  bot.root.position.y = -visibleBox(bot.root).min.y;
+  const rp = bot.root.position.clone(), rr = bot.root.rotation.clone();
+  exportable(bot.root);
+  const stage = new THREE.Group(); stage.add(bot.root);
+
+  const plan = []; let T = 0;
+  const add = (a, d) => { plan.push([T, a]); T += d; };
+  add('idle', 2.5); bot.actions.map(a => a[0]).filter(a => a !== 'idle' && !SKIP.has(a)).forEach(a => add(a, HOLD[a] ?? 4)); add('idle', 2.5);
+  let t = 0; bot.setAction('idle');
+  for (let i = 0; i < 72; i++) { t += 1 / FPS; bot.update(1 / FPS, t, cam); }
+
+  const N = Math.round(T * FPS), objs = [];
+  stage.traverse(o => { if (o !== stage) objs.push(o); });
+  const W = new Map(objs.map(o => [o, []])), L = new Map(objs.map(o => [o, []]));
+  for (let f = 0, k = 0; f <= N; f++) {
+    while (k < plan.length && plan[k][0] <= f / FPS + 1e-6) bot.setAction(plan[k++][1]);
+    if (f) { t += 1 / FPS; bot.update(1 / FPS, t, cam); }
+    bot.root.position.copy(rp); bot.root.rotation.copy(rr); stage.updateMatrixWorld(true);
+    for (const o of objs) { W.get(o).push(o.matrixWorld.clone()); L.get(o).push(o.matrix.clone()); }
+  }
+  const anim = new Set(objs.filter(o => { const a = L.get(o), e0 = a[0].elements; return a.some(x => x.elements.some((v, j) => Math.abs(v - e0[j]) > 2e-5)); }));
+  const ancestor = o => { let p = o.parent; while (p && p !== stage && !anim.has(p)) p = p.parent; return p === stage ? null : p; };
+  const rel = (o, f) => { const a = ancestor(o), w = W.get(o)[f]; return a ? new THREE.Matrix4().copy(W.get(a)[f]).invert().multiply(w) : w; };
+  const xform = o => anim.has(o)
+    ? 'matrix4d xformOp:transform.timeSamples = {\n' + Array.from({ length: N + 1 }, (_, f) => `\t\t${f}: ${mat4(rel(o, f).elements)},`).join('\n') + '\n\t}'
+    : 'matrix4d xformOp:transform = ' + mat4(rel(o, 0).elements);
+
+  const files = unzipSync(await new USDZExporter().parse(stage));
+  let usda = strFromU8(files['model.usda']);
+  const re = /def Xform "Object_(\d+)" \(\n[\s\S]*?\n\}\n\n/g, all = [...usda.matchAll(re)], blocks = new Map(all.map(x => [+x[1], x[0]]));
+  const kids = new Map();
+  for (const o of new Set([...objs.filter(o => blocks.has(o.id)), ...anim])) { const a = ancestor(o); if (!kids.has(a)) kids.set(a, []); kids.get(a).push(o); }
+  const emit = o => {
+    const inner = (kids.get(o) || []).map(emit).join('');
+    if (blocks.has(o.id)) return blocks.get(o.id).replace(/matrix4d xformOp:transform = \([^\n]*\)/, xform(o)).replace(/\n\}\n\n$/, '\n' + inner + '}\n\n');
+    return `def Xform "J_${o.id}"\n{\n\t${xform(o)}\n\tuniform token[] xformOpOrder = ["xformOp:transform"]\n\n${inner}}\n\n`;
+  };
+  const last = all.at(-1);
+  usda = usda.slice(0, all[0].index) + (kids.get(null) || []).map(emit).join('') + usda.slice(last.index + last[0].length);
+  usda = usda.replace('upAxis = "Y"\n)', `upAxis = "Y"\n\tstartTimeCode = 0\n\tendTimeCode = ${N}\n\ttimeCodesPerSecond = ${FPS}\n\tframesPerSecond = ${FPS}\n)`);
+  files['model.usda'] = strToU8(usda);
+
+  let offset = 0;                                   // USDZ needs every file's data 64-byte aligned
+  for (const name in files) {
+    const data = files[name]; offset += 34 + name.length;
+    const pad = offset & 63; if (pad !== 4) files[name] = [data, { extra: { 12345: new Uint8Array(64 - pad) } }];
+    offset = data.length;
+  }
+  return zipSync(files, { level: 0 });
+}
+
+document.getElementById('go').onclick = async e => {
+  e.target.disabled = true; const out = {};
+  for (const r of ROBOTS) { out[r.id + '.usdz'] = await build(r); log(`${r.id}.usdz  ${Math.round(out[r.id + '.usdz'].length / 1024)} KB`); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([zipSync(out, { level: 0 })], { type: 'application/zip' })); a.download = 'ar.zip'; a.click();
+  log('Done: ar.zip'); e.target.disabled = false;
+};
+</script>
+</body>
+</html>

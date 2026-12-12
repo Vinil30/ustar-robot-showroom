@@ -5,15 +5,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ROBOTS, REAL } from './data.js?v=14';
-import { BUILDERS, makeMaterials, PR } from './models.js?v=14';
+import { ROBOTS, REAL } from './data.js?v=15';
+import { BUILDERS, makeMaterials } from './models.js?v=15';
 
 const $ = id => document.getElementById(id);
-export const fmt = n => n ? '$' + n.toLocaleString('en-US') : '—';
-export { ROBOTS, REAL };
 
-// Shared 3D engine. A layout supplies onSelect(robot, actions) and onAct(id) to wire its own
-// chrome; the AR overlay (#arUI, #toast) and canvas (#c) are the same in every layout.
 export function createEngine({ onSelect, onAct } = {}) {
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -34,7 +30,7 @@ export function createEngine({ onSelect, onAct } = {}) {
   controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 0.8; controls.maxDistance = 9;
   controls.enablePan = false;
-  controls.autoRotate = true; controls.autoRotateSpeed = 0.9;   // gentle idle spin, paused while the user interacts
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.9;
   let spinResume;
   controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(spinResume); });
   controls.addEventListener('end', () => { clearTimeout(spinResume); spinResume = setTimeout(() => { controls.autoRotate = true; }, 4000); });
@@ -67,21 +63,21 @@ export function createEngine({ onSelect, onAct } = {}) {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.4, 2.4));
   composer.addPass(new OutputPass());
 
-  let insetX = 0, insetY = 0;                      // px of chrome covering the right / bottom; frames the robot clear of it
+  let insetY = 0;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h;
-    if (insetX || insetY) camera.setViewOffset(w, h, insetX, insetY, w, h); else camera.clearViewOffset();
+    if (insetY) camera.setViewOffset(w, h, 0, insetY, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);
 
-  let bot = null, cur = null, current = 'idle';
+  let bot = null, cur = null;
   const camGoal = { target: new THREE.Vector3(), dist: 3 };
-  let zoom = 1;                                    // layouts zoom out on narrow screens to leave room for chrome
+  let zoom = 1;
   const _box = new THREE.Box3(), _sz = new THREE.Vector3();
-  function visibleBox(root) {                    // bounds of what is shown (hidden props such as the carried tote don't count)
+  function visibleBox(root) {
     _box.makeEmpty();
     root.traverseVisible(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); _box.union(_bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
     return _box;
@@ -100,7 +96,7 @@ export function createEngine({ onSelect, onAct } = {}) {
     bot.ground = -_box.min.y; bot.root.position.y = bot.ground;
     bot.size = _box.getSize(new THREE.Vector3());
   }
-  const sizeText = r => {                          // "1.23 m long · 0.53 m wide · 0.73 m tall" from the real spec
+  const sizeText = r => {
     const R = REAL[r.id]; if (!R) return ''; if (R.label) return R.label;
     const f = v => Math.round(v * 100) / 100 + ' m';
     return R.l && R.w ? `${f(R.l)} long · ${f(R.w)} wide · ${f(R.h)} tall` : `${f(R.h)} tall`;
@@ -110,7 +106,7 @@ export function createEngine({ onSelect, onAct } = {}) {
     const r = ROBOTS.find(x => x.id === id); if (!r) return;
     cur = r;
     if (bot) { bot.root.removeFromParent(); bot.root.traverse(o => { o.geometry?.dispose(); }); }
-    const m = PR[r.id] ? { ...r.model, ...PR[r.id] } : r.model;
+    const m = r.model;
     bot = BUILDERS[m.type](makeMaterials(m), m);
     fitReal(bot, r);
     (inAR ? anchor : scene).add(bot.root);
@@ -139,7 +135,7 @@ export function createEngine({ onSelect, onAct } = {}) {
     });
   }
   function setAction(aid) {
-    current = aid; bot.setAction(aid);
+    bot.setAction(aid);
     $('arActions').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === aid));
     onAct?.(aid);
   }
@@ -181,8 +177,7 @@ export function createEngine({ onSelect, onAct } = {}) {
   reticle.add(new THREE.Mesh(new THREE.CircleGeometry(0.03, 24).rotateX(-Math.PI / 2), reticleMat));
   scene.add(key.target);
   let inAR = false, placed = false, hitSource = null;
-  // Placement only counts on the floor: the lowest flat surface seen so far, well below the phone and not right at your feet.
-  // Until then the robot is not shown, so it can't land on a bed or desk next to the camera and look oversized.
+  // Robots are placed only on the floor (the lowest flat surface seen), far enough away to fit in view.
   let floorY = Infinity, canPlace = false, hintKey = '';
   const hint = (k, text) => { if (k === hintKey) return; hintKey = k; $('arHint').hidden = !text; $('arHint').textContent = text || ''; };
 
@@ -194,13 +189,12 @@ export function createEngine({ onSelect, onAct } = {}) {
     const t = $('toast'); t.innerHTML = html; t.hidden = false;
     clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
   }
-  // iPhone / iPad: open Apple AR Quick Look with the prebuilt, real-scale USDZ in /ar/.
-  // Needs a real .usdz file (blob URLs are ignored) and an <img> inside the rel="ar" anchor.
+  // iPhone/iPad: AR Quick Look needs a real .usdz URL and an <img> inside the rel="ar" link.
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const AR_PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   function startARiOS() {
     if (!cur) return;
-    const href = new URL('../ar/' + cur.id + '.usdz', location.href).href;
+    const href = new URL('ar/' + cur.id + '.usdz', location.href).href;
     const a = document.createElement('a');
     a.rel = 'ar'; a.href = href;
     const img = document.createElement('img'); img.src = AR_PX; img.width = img.height = 1; a.append(img);
@@ -240,14 +234,14 @@ export function createEngine({ onSelect, onAct } = {}) {
     session.addEventListener('end', exitAR);
   }
   const tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
-  function placeRobot() {                          // the live preview already stands where the robot goes: tap just drops it
+  function placeRobot() {
     if (placed || !canPlace) return;
     bot.root.position.set(0, bot.ground || 0, 0); bot.root.rotation.set(0, 0, 0); bot.root.visible = true;
     placed = true; reticle.visible = false; catcher.visible = true;
     hint('placed', 'Real size: ' + sizeText(cur)); clearTimeout(placeRobot.h); placeRobot.h = setTimeout(() => placed && hint('', ''), 4500);
   }
   const _cam = new THREE.Vector3(), _up = new THREE.Vector3();
-  function previewAt(pose) {                       // floor test + real-size live preview at the reticle
+  function previewAt(pose) {
     const m = pose.transform.matrix; reticle.matrix.fromArray(m); reticle.visible = true;
     reticle.matrix.decompose(tmpP, tmpQ, tmpS); _up.set(0, 1, 0).applyQuaternion(tmpQ);
     renderer.xr.getCamera().getWorldPosition(_cam);
@@ -266,7 +260,6 @@ export function createEngine({ onSelect, onAct } = {}) {
     else hint(flat ? 'raised' : 'floor', flat ? 'That looks like a table or bed. Point at the floor so the robot stands at real size' : 'Point your phone at the floor');
     bot.root.visible = canPlace; catcher.visible = canPlace;
   }
-  if (location.search.includes('dbg')) window.__ar = { previewAt, placeRobot, anchor, get state() { return { canPlace, placed, floorY, hint: $('arHint').textContent, visible: bot.root.visible, at: anchor.position.toArray().map(v => +v.toFixed(2)) }; }, start() { inAR = true; placed = false; floorY = Infinity; hintKey = ''; anchor.add(bot.root); } };
   $('arMove').onclick = () => { placed = false; canPlace = false; hint('move', 'Point at the floor where the robot should go'); };
   $('arIntro').onclick = introduce;
   $('arExit').onclick = () => renderer.xr.getSession()?.end();
@@ -320,11 +313,10 @@ export function createEngine({ onSelect, onAct } = {}) {
   }
   resize();
   renderer.setAnimationLoop(frame);
-  if (location.search.includes('dbg')) Object.assign(window, { __cam: camera, __ctl: controls, __scn: scene });
 
   return {
     select, setAction, introduce, startAR, resetView,
-    setInset: (x, y) => { insetX = x; insetY = y; resize(); },
+    setInset: y => { insetY = y; resize(); },
     setZoom: z => { zoom = z; if (camGoal.base) { camGoal.dist = camGoal.base * zoom; camGoal.reframe = 1; } },
   };
 }
